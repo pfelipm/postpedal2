@@ -1,3 +1,5 @@
+// PostPedal 2. Copyright (C) 2026 Pablo Felip Monferrer. Licencia AGPL-3.0, con crédito visible (véase README.md).
+
 // Generador de sesiones: elige y ordena canciones, y saca los tramos de su propia energía.
 // La música manda: la cadencia sale del tempo de cada canción y los cambios de esfuerzo,
 // de sus subidas y bajadas. Sin dependencias del navegador, para poder probarlo en Node.
@@ -227,4 +229,4 @@ function generarSesion(biblioteca, op) {
     };
 }
 
-if (typeof module !== 'undefined') module.exports = { generarSesion, resistencia, zona, indiceZona, ZONAS, TERRENOS, RETOQUE };
+if (typeof module !== 'undefined') module.exports = { azarCon, generarSesion, resistencia, zona, indiceZona, ZONAS, TERRENOS, RETOQUE };

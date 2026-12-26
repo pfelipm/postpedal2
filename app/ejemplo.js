@@ -1,3 +1,5 @@
+// PostPedal 2. Copyright (C) 2026 Pablo Felip Monferrer. Licencia AGPL-3.0, con crédito visible (véase README.md).
+
 // Pistas sintéticas para ver cómo funciona la app sin tener música a mano.
 
 function pistasEjemplo() {

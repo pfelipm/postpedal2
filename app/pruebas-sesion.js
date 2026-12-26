@@ -1,3 +1,5 @@
+// PostPedal 2. Copyright (C) 2026 Pablo Felip Monferrer. Licencia AGPL-3.0, con crédito visible (véase README.md).
+
 // Comprueba el generador con bibliotecas inventadas y todas las combinaciones de ajustes:
 //   node pruebas-sesion.js
 const { generarSesion, RETOQUE } = require('./sesion.js');

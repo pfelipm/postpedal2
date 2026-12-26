@@ -1,3 +1,5 @@
+// PostPedal 2. Copyright (C) 2026 Pablo Felip Monferrer. Licencia AGPL-3.0, con crédito visible (véase README.md).
+
 // Reproductor de dos platos: retoca el tempo sin cambiar el tono y funde canciones a compás.
 // Usa elementos <audio> (el navegador estira el audio y no hay que descomprimir
 // canciones enteras en memoria), conectados a Web Audio para volumen y graves.
@@ -22,6 +24,9 @@ function factorCadencia(bpm) {
     return f;
 }
 const cadencia = c => c.bpm * factorCadencia(c.bpm);
+// La música generada cambia de tempo por dentro: en las uniones cuenta el de cada extremo.
+const alSalir = c => c.bpmFin ? { ...c, bpm: c.bpmFin } : c;
+const alEntrar = c => c.bpmInicio ? { ...c, bpm: c.bpmInicio } : c;
 
 // Posición continua en la rejilla de golpes: 12.25 = un cuarto después del golpe 12.
 function fase(golpes, t) {
@@ -39,7 +44,7 @@ const pulsoFirme = c => !(c.estable < 0.7) || !!c.corregida;
 
 // Cómo pasar de una canción a otra: velocidad que necesita la entrante para igualar a la saliente.
 function planTransicion(a, b) {
-    const ca = cadencia(a) * a.tempo, cb = cadencia(b);
+    const ca = cadencia(alSalir(a)) * a.tempo, cb = cadencia(alEntrar(b));
     const r = [ca / cb, ca / cb * 2, ca / cb / 2].sort((x, y) => Math.abs(x - 1) - Math.abs(y - 1))[0];
     const dif = Math.abs(r - 1);
     return { ritmo: r, dif, casa: dif <= MAX_CASAR && pulsoFirme(a) && pulsoFirme(b) };
@@ -175,14 +180,14 @@ class Mezclador {
         this.alCambiar();
     }
 
-    segundosFundido(c = this.actual) { return this.pedaladas * 60 / (cadencia(c) * c.tempo); }
+    segundosFundido(c = this.actual) { return this.pedaladas * 60 / (cadencia(alSalir(c)) * c.tempo); }
 
     // Segundo de la canción saliente en que empieza a oírse la entrante.
     puntoSalida(c = this.actual) {
         const largo = this.segundosFundido(c) * c.tempo;
         // En una sesión, la salida la fija el plan; si no, se apura hasta el final.
         const t = c.salida ?? Math.max(c.energia.inicio + 4, c.energia.fin - largo - 1);
-        return c.golpes.find(g => g >= t) ?? t;
+        return c.golpes.find(g => g >= t - 0.01) ?? t;
     }
 
     irATransicion() {
@@ -192,7 +197,7 @@ class Mezclador {
     // Segundos que el plato entrante va por detrás (+) o por delante (-) del saliente.
     desfase() {
         const A = this.plato, B = this.otro;
-        const pa = 60 / A.cancion.bpm / A.cancion.tempo, pb = 60 / B.cancion.bpm / this.trans.plan.ritmo;
+        const pa = 60 / alSalir(A.cancion).bpm / A.cancion.tempo, pb = 60 / alEntrar(B.cancion).bpm / this.trans.plan.ritmo;
         const k = 2 ** Math.round(Math.log2(pb / pa));
         let fa = fase(A.cancion.golpes, oido(A)), fb = fase(B.cancion.golpes, oido(B));
         if (k >= 1) fb *= k; else fa /= k;

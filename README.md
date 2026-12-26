@@ -1,8 +1,10 @@
+<img src="imagenes/banner.svg" alt="PostPedal 2: un ciclista sube una cuesta hecha de barras de sonido" width="100%">
+
 # PostPedal 2 🚴‍♂️
 
 **Sesiones de ciclo indoor que nacen de la música.** Funciona en el navegador, sin servidor, sin cuentas y sin subir nada a internet.
 
-> Estado: en desarrollo. El modo «Tu música» ya funciona; «Música generada» está en construcción.
+> Estado: en desarrollo. Los dos modos funcionan; falta rodarlos en móviles y en clase.
 
 ## La chispa
 
@@ -21,7 +23,7 @@ Lo primero que pensé fue abrir [PostPedal](https://github.com/pfelipm/postpedal
 | **Quién manda** | La música decide el entrenamiento | El entrenamiento decide la música |
 | **Cadencia** | Sale del tempo de cada canción | Se elige y se compone a medida |
 | **Esfuerzo** | Sigue las subidas y bajadas de la canción | La música sube y rompe donde toca |
-| **Estado** | Funciona | En construcción |
+| **Preparación** | Analiza las canciones una sola vez | Compone la sesión antes de empezar |
 
 ## Decisiones de diseño
 
@@ -32,7 +34,17 @@ Lo primero que pensé fue abrir [PostPedal](https://github.com/pfelipm/postpedal
 - **La dureza son tres controles:** intensidad, recuperación entre esfuerzos y terreno.
 - **Sin fricción de formatos.** Admite FLAC, MP3, M4A, OGG y WAV. Incluye un lector propio de ALAC (M4A sin pérdidas), que Chrome no sabe abrir.
 - **La música generada se calcula antes de empezar,** para que nada pueda fallar a mitad de sesión.
+- **Cada sesión generada es distinta y repetible.** Una semilla elige melodía, acordes, tonalidad, arpegio, bajo y batería de cada pieza. «Otra mezcla» cambia la semilla; con la misma sale la misma música.
 - **Sin dependencias ni compilación.** JavaScript a secas.
+
+## Cómo se compone la música
+
+1. **El guion.** Duración, intensidad, recuperación y terreno se convierten en una lista de piezas con un papel: calentamiento, ritmo sostenido, ataques con respiro, *crescendo* con ataque final y vuelta a la calma.
+2. **La receta.** Cada pieza se divide en partes (arranque, subida, ataque, respiro, remonte…) con sus compases, su tempo y su esfuerzo. En llano hay un golpe por pedalada; en subida, dos.
+3. **La partitura.** Seis motivos escritos a mano, con sus acordes y su melodía, se combinan con variantes de arpegio, bajo, batería y entrada. Unas reglas añaden segundas voces y adornos sin notas que choquen.
+4. **El sonido.** Todo se sintetiza con fórmulas, incluida la guitarra, y se guarda comprimido en el dispositivo. Solo se conserva la última sesión.
+
+El estilo es electrónica con *crescendo* de postrock.
 
 ## Por qué no Spotify ni YouTube
 
@@ -59,8 +71,10 @@ Por eso la música la aporta cada cual, o la compone la app.
 | `app/alac.js` | Lee M4A sin pérdidas |
 | `app/sesion.js` | Elige y ordena canciones, y saca de ellas el entrenamiento |
 | `app/mezclador.js` | Reproductor de dos platos: ajusta el tempo y funde a compás |
-| `app/compositor.js` | Compone y sintetiza música para un guion de esfuerzo |
-| `app/almacen.js` | Guarda la biblioteca en el navegador |
+| `app/guion.js` | Convierte los ajustes en una sesión de piezas por componer |
+| `app/compositor.js` | Escribe la partitura de cada pieza y la sintetiza |
+| `app/taller.js` | Compone varias piezas a la vez en segundo plano y las comprime |
+| `app/almacen.js` | Guarda la biblioteca y la última sesión compuesta en el navegador |
 | `app/ejemplo.js` | Pistas sintéticas para probar la app sin música |
 
 ## Probarlo
@@ -72,9 +86,19 @@ python3 -m http.server 8123 --directory app
 Después, abre <http://localhost:8123>. Las pruebas se ejecutan con Node:
 
 ```bash
-node app/pruebas.js && node app/pruebas-sesion.js
+node app/pruebas.js && node app/pruebas-sesion.js && node app/pruebas-guion.js
 ```
 
 ## Autoría
 
 Idea y dirección de [Pablo Felip](https://github.com/pfelipm). Código escrito con Claude.
+
+## Licencia
+
+PostPedal 2 es software libre con licencia [GNU AGPL-3.0](LICENSE), la misma que PostPedal. En resumen:
+
+- **Puedes usarlo libremente,** también en un gimnasio o en cualquier otra actividad comercial.
+- **Mantén el crédito.** Como condición adicional, según la sección 7(b) de la licencia, el texto «Creado por Pablo Felip», con su enlace a este repositorio, debe seguir visible en la interfaz, también en versiones modificadas.
+- **Comparte tus cambios.** Si distribuyes una versión modificada, o la ofreces por internet, publica su código con esta misma licencia.
+
+La música que genera la app puedes usarla como quieras, también en clase. Las canciones que cargues tú conservan sus propios derechos: ponerlas en público depende de los permisos que tenga cada local.

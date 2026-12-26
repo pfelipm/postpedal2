@@ -1,3 +1,5 @@
+// PostPedal 2. Copyright (C) 2026 Pablo Felip Monferrer. Licencia AGPL-3.0, con crédito visible (véase README.md).
+
 // Lector de M4A sin pérdidas (ALAC), que Chrome y Firefox no saben reproducir.
 // Extrae los paquetes del MP4, los descodifica y devuelve un WAV de 16 bits.
 // Una sola función sin dependencias, para poder ejecutarla en un Web Worker.

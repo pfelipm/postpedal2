@@ -1,3 +1,5 @@
+// PostPedal 2. Copyright (C) 2026 Pablo Felip Monferrer. Licencia AGPL-3.0, con crédito visible (véase README.md).
+
 // Comprueba el analizador con pistas sintéticas de tempo conocido:  node pruebas.js
 const { crearAnalizador } = require('./analisis.js');
 

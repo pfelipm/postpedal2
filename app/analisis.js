@@ -1,3 +1,5 @@
+// PostPedal 2. Copyright (C) 2026 Pablo Felip Monferrer. Licencia AGPL-3.0, con crédito visible (véase README.md).
+
 // Análisis de una canción: pulso (BPM y posición de cada golpe) y curva de energía.
 // Todo vive dentro de una única función sin dependencias para poder ejecutarla
 // igual en la página, en un Web Worker (vía toString) y en Node (pruebas).

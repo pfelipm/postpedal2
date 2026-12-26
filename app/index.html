@@ -1,11 +1,17 @@
 <!DOCTYPE html>
 <html lang="es">
+<!--
+  PostPedal 2. Copyright (C) 2026 Pablo Felip Monferrer
+  Software libre bajo la licencia GNU AGPL, versión 3 (véase LICENSE). Se ofrece sin ninguna garantía.
+  Condición adicional, según la sección 7(b): el crédito «Creado por Pablo Felip», con su enlace a
+  https://github.com/pfelipm/postpedal2, debe mantenerse visible en la interfaz, también en versiones modificadas.
+-->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PostPedal 2</title>
 <meta name="theme-color" content="#020617">
-<meta name="claude:search" content="Sesiones de ciclo indoor generadas con música propia. Se cargan canciones, se eligen duración, intensidad, recuperación y terreno, y la página ordena las canciones, marca cadencia, esfuerzo y resistencia, y las funde a compás. Pantalla oscura con una gran cifra de RPM y el perfil de la sesión por zonas de color.">
+<meta name="claude:search" content="Sesiones de ciclo indoor con música propia o compuesta por la propia página. Se cargan canciones o se compone una sesión nueva, se eligen duración, intensidad, recuperación y terreno, y la página ordena las canciones, marca cadencia, esfuerzo y resistencia, y las funde a compás. Pantalla oscura con una gran cifra de RPM y el perfil de la sesión por zonas de color.">
 <style>
 :root{color-scheme:dark;--bg:#020617;--sup:#0f172a;--sup2:#1e293b;--tinta:#f1f5f9;--gris:#94a3b8;--azul:#60a5fa;--z:#3b82f6}
 *{box-sizing:border-box;min-width:0}
@@ -34,6 +40,10 @@ fieldset{border:0;margin:0;padding:0}
 legend{padding:0;margin-bottom:6px;font-weight:600;color:var(--gris)}
 .ops{display:flex;background:var(--sup);border-radius:12px;padding:4px;gap:4px}
 .op{position:relative;flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:40px;padding:4px 6px;border-radius:9px;font-weight:700;cursor:pointer;text-align:center}
+#fuente{margin-bottom:18px}
+#fuente .op{flex:1 1 0;min-height:44px}
+.oculta{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#presenta{margin:0 0 16px}
 .op:has(:checked){background:var(--azul);color:#04101f}
 
 #previa canvas{height:150px;margin:20px 0 8px}
@@ -74,6 +84,9 @@ ol{list-style:none;margin:0;padding:0}
 #pausa{min-width:120px;min-height:60px;font-size:18px;border-radius:30px}
 #mandos button{min-height:60px}
 #mandos button:not(.pri){padding:8px 12px}
+#pie{margin-top:40px;padding-top:14px;border-top:1px solid var(--sup2);color:var(--gris);font-size:15px}
+#pie p{margin:0}
+#pie a{color:var(--tinta)}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){#rpm{transform:none!important}}
 @media(orientation:landscape) and (max-height:520px){#pedaleo{padding:8px 16px}#centro{display:grid;grid-template-columns:1fr 1fr;align-items:center;column-gap:20px}#rpm{font-size:min(52vh,30vw)}#cifra{grid-row:1/3}#pedaleo canvas{height:48px;margin:8px 0}#mandos button,#pausa{min-height:46px}}
@@ -82,6 +95,10 @@ ol{list-style:none;margin:0;padding:0}
 <body>
 <main id="preparar">
   <h1>PostPedal 2</h1>
+  <fieldset id="fuente"><legend class="oculta">Fuente de la música</legend><div class="ops">
+    <label class="op"><input type="radio" name="fuente" value="propia">Tu música</label>
+    <label class="op"><input type="radio" name="fuente" value="generada">Música generada</label>
+  </div></fieldset>
   <section id="vacio" hidden>
     <h2>Pedalea con tu música</h2>
     <p>Elige canciones de este dispositivo y PostPedal montará la sesión con ellas. Unas 10 dan para 45 minutos. Admite FLAC, M4A, MP3, OGG y WAV, y nada se sube a internet.</p>
@@ -92,6 +109,7 @@ ol{list-style:none;margin:0;padding:0}
   </section>
 
   <section id="sesion" hidden>
+    <p id="presenta" class="gris">Eliges el entrenamiento y PostPedal compone la música a su medida: sube cuando subes y rompe cuando toca apretar.</p>
     <div class="ajustes" id="ajustes"></div>
     <div id="previa">
       <canvas id="plan" role="img"></canvas>
@@ -113,6 +131,11 @@ ol{list-style:none;margin:0;padding:0}
     <p class="gris" id="guardado"></p>
     <ol id="lista"></ol>
   </section>
+
+  <footer id="pie">
+    <p>Creado por <a href="https://github.com/pfelipm/postpedal2" target="_blank" rel="noopener">Pablo Felip</a></p>
+    <p>Software libre con licencia <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">AGPL-3.0</a>, sin garantía.</p>
+  </footer>
 </main>
 
 <main id="pedaleo" hidden>
@@ -136,6 +159,9 @@ ol{list-style:none;margin:0;padding:0}
 <script src="alac.js"></script>
 <script src="mezclador.js"></script>
 <script src="sesion.js"></script>
+<script src="compositor.js"></script>
+<script src="guion.js"></script>
+<script src="taller.js"></script>
 <script src="almacen.js"></script>
 <script src="ejemplo.js"></script>
 <script src="app.js"></script>
