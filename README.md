@@ -55,7 +55,7 @@ Lo primero que pensé fue abrir [PostPedal](https://github.com/pfelipm/postpedal
 4. **El sonido.** Todo se sintetiza con fórmulas, incluida la guitarra, y se guarda comprimido en el dispositivo. Solo se conserva la última sesión.
 5. **La preescucha.** Cada pieza se puede oír en cuanto está compuesta. Empieza poco antes de su momento más intenso y una barra permite moverse por ella.
 
-Los títulos no los inventa la app: son 160, escritos de antemano por Claude al estilo del postrock. Hay grupos distintos para empezar, trabajar, el gran final y la vuelta a la calma, y «Otra mezcla» tarda varias sesiones en repetir alguno.
+Los títulos no los inventa la app: son 500, escritos de antemano por Claude al estilo del postrock. Hay grupos distintos para empezar, trabajar, el gran final y la vuelta a la calma, y «Otra mezcla» no repite ninguno en más de 20 sesiones seguidas.
 
 El estilo es electrónica con *crescendo* de postrock.
 
@@ -116,6 +116,7 @@ Por eso la música la aporta cada cual, o la compone la app.
 | `app/sesion.js` | Elige y ordena canciones, y saca de ellas el entrenamiento |
 | `app/mezclador.js` | Reproductor de dos platos: ajusta el tempo y funde a compás |
 | `app/guion.js` | Convierte los ajustes en una sesión de piezas por componer |
+| `app/titulos.js` | Los 500 títulos de las piezas generadas |
 | `app/compositor.js` | Escribe la partitura de cada pieza y la sintetiza |
 | `app/viaje.js` | Dibuja el viaje 3D |
 | `app/icono.svg`, `app/manifest.json` | Icono e instalación en la pantalla de inicio. El icono lo genera `imagenes/icono.py` |

@@ -190,10 +190,11 @@
 
     function proponerGenerada() {
         const clave = abierta ? abierta.clave : claveDe(op);
-        if (!sesion || sesion.clave !== clave) {
+        if (!sesion || sesion.clave !== clave || sesion.abierta !== abierta) {
             dejarDeComponer();
             const s = sesion = abierta ? montarSesionMusical(abierta.doc.ajustes, abierta.doc.piezas, compositor) : generarSesionMusical(op, compositor);
             s.clave = clave;
+            s.abierta = abierta;      // un archivo puede traer la misma música con otros títulos
             almacen.piezas(clave).then(ps => {
                 if (s !== sesion || obra) return;
                 ps.forEach(p => { if (s.canciones[p.i]) s.canciones[p.i].archivo = p.blob; });
@@ -254,9 +255,11 @@
         abierta = { nombre, doc, parejas: [] };
         if (doc.piezas) {
             // Si el compositor sigue dando esa misma sesión, vale el audio que ya estuviera compuesto.
-            const igual = JSON.stringify(generarSesionMusical(op, compositor).canciones.map(c => copiarReceta(c.receta))) === JSON.stringify(doc.piezas);
+            // Los títulos no cuentan: pueden cambiar sin que cambie la música.
+            const musica = rs => JSON.stringify(rs.map(r => ({ ...copiarReceta(r), nombre: '' }))), suya = musica(doc.piezas);
+            const igual = musica(generarSesionMusical(op, compositor).canciones.map(c => c.receta)) === suya;
             let h = 5381;
-            for (const x of JSON.stringify(doc.piezas)) h = Math.imul(h, 33) ^ x.codePointAt(0);
+            for (const x of suya) h = Math.imul(h, 33) ^ x.codePointAt(0);
             abierta.clave = igual ? claveDe(op) : `v1|archivo|${h >>> 0}|${doc.piezas.length}`;
         }
         pintarAjustes();
@@ -361,7 +364,7 @@
             return;
         }
         const duro = s.zonas[3] + s.zonas[4];
-        let t = `${mmss(s.dur)} con ${s.canciones.length} ${s.generada ? 'piezas' : s.canciones.length === 1 ? 'canción' : 'canciones'}. Esfuerzo medio del ${s.media} %, ${duro >= 30 ? `con ${mmss(duro)} en zonas 4 y 5` : 'sin pasar de zona 3'}.`;
+        let t = `${mmss(s.dur)} con ${s.canciones.length} ${s.generada ? 'piezas' : s.canciones.length === 1 ? 'canción' : 'canciones'}. Esfuerzo medio del ${s.media}\u00a0%, ${duro >= 30 ? `con ${mmss(duro)} en zonas 4 y 5` : 'sin pasar de zona 3'}.`;
         if (s.falta > 30) {
             const media = biblioteca.reduce((a, c) => a + c.dur, 0) / biblioteca.length;
             const f = Math.ceil(s.falta / media);

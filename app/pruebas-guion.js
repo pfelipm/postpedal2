@@ -67,13 +67,17 @@ for (const terreno of ['llano', 'mixto', 'escalada']) {
     mal(m(1) < m(2.5) && m(2.5) < m(5), 'la intensidad no sube el esfuerzo');
 }
 // Títulos: sin repetidos, y sin volver a salir en las siguientes «otra mezcla».
-const { TITULOS } = require('./guion.js'), titulos = Object.values(TITULOS).flat();
+const { TITULOS } = require('./titulos.js'), titulos = Object.values(TITULOS).flat();
 mal(new Set(titulos).size === titulos.length, 'hay títulos repetidos');
+mal(titulos.length === 500, `hay ${titulos.length} títulos y se anuncian 500`);
 mal(titulos.every(t => t === t.trim() && t.length > 8 && t.length <= 40), 'hay títulos demasiado cortos o largos');
-for (let s = 8; s < 80; s += 8) {
-    const vistos = Array.from({ length: 8 }, (_, k) => generarSesionMusical({ minutos: 60, intensidad: 4, recuperacion: 1, terreno: 'mixto', semilla: s + k, pedaladas: 8 }, C).canciones.map(c => c.nombre)).flat();
-    mal(vistos.every(Boolean) && new Set(vistos).size >= vistos.length - 1, `títulos repetidos en mezclas seguidas: ${vistos.length - new Set(vistos).size}`);
+// Se empiece en la semilla que se empiece, 24 mezclas de una hora seguidas no repiten ninguno.
+const usados = Array.from({ length: 130 }, (_, k) => generarSesionMusical({ minutos: 60, intensidad: 4, recuperacion: 1, terreno: 'mixto', semilla: k + 1, pedaladas: 8 }, C).canciones.map(c => c.nombre));
+for (let s = 0; s + 24 <= usados.length; s++) {
+    const vistos = usados.slice(s, s + 24).flat();
+    mal(vistos.every(Boolean) && new Set(vistos).size === vistos.length, `${vistos.length - new Set(vistos).size} títulos repetidos en las 24 mezclas que siguen a la semilla ${s + 1}`);
 }
+mal(new Set(usados.flat()).size > 480, `en 130 mezclas solo salen ${new Set(usados.flat()).size} títulos`);
 mal(trazados.size > casos * 0.95, `solo ${trazados.size} trazados distintos de ${casos}`);
 console.log(`${finales} sesiones acaban en espiral y hay ${trazados.size} trazados distintos`);
 console.log(`${casos} sesiones, ${fallos} fallos. Fundidos a compás: ${Math.round(100 * casan / uniones)} %. Mayor desvío de duración: ${peor.toFixed(1)} s`);
