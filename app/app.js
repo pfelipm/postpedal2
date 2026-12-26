@@ -489,6 +489,9 @@
         r.checked = r.value === fuente;
         r.onchange = async () => { if (revisada) await revisar(null); fuente = r.value; decir(''); recordar(); proponer(); };
     }
+    $('acerca').onclick = () => { $('info').showModal(); $('info').scrollTop = 0; };
+    $('cerrar').onclick = () => $('info').close();
+    $('info').onclick = e => { if (e.target === $('info')) $('info').close(); };   // toque fuera del cuadro
     $('pausa').onclick = () => mz.alternar();
     $('salta').onclick = () => { mz.saltar(); pintarPedaleo(); };
     $('fin').onclick = terminar;

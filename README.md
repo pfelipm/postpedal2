@@ -4,6 +4,8 @@
 
 **Sesiones de ciclo indoor que nacen de la música.** Funciona en el navegador, sin servidor, sin cuentas y sin subir nada a internet.
 
+**Úsalo en [postpedal2.pablofelip.online](https://postpedal2.pablofelip.online)**
+
 > Estado: en desarrollo. Los dos modos funcionan; falta rodarlos en móviles y en clase.
 
 ## La chispa
@@ -89,6 +91,8 @@ Después, abre <http://localhost:8123>. Las pruebas se ejecutan con Node:
 node app/pruebas.js && node app/pruebas-sesion.js && node app/pruebas-guion.js
 ```
 
+Cada subida a `main` pasa las pruebas y publica la carpeta `app/` en GitHub Pages.
+
 ## Autoría
 
 Idea y dirección de [Pablo Felip](https://github.com/pfelipm). Código escrito con Claude.
@@ -100,5 +104,7 @@ PostPedal 2 es software libre con licencia [GNU AGPL-3.0](LICENSE), la misma que
 - **Puedes usarlo libremente,** también en un gimnasio o en cualquier otra actividad comercial.
 - **Mantén el crédito.** Como condición adicional, según la sección 7(b) de la licencia, el texto «Creado por Pablo Felip», con su enlace a este repositorio, debe seguir visible en la interfaz, también en versiones modificadas.
 - **Comparte tus cambios.** Si distribuyes una versión modificada, o la ofreces por internet, publica su código con esta misma licencia.
+
+La foto y el retrato de Pablo Felip no forman parte de esta licencia: solo acompañan al crédito.
 
 La música que genera la app puedes usarla como quieras, también en clase. Las canciones que cargues tú conservan sus propios derechos: ponerlas en público depende de los permisos que tenga cada local.

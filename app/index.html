@@ -11,13 +11,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PostPedal 2</title>
 <meta name="theme-color" content="#020617">
+<meta name="description" content="Sesiones de ciclo indoor que nacen de la música: la tuya o la que compone la propia app.">
+<meta property="og:title" content="PostPedal 2">
+<meta property="og:description" content="Sesiones de ciclo indoor que nacen de la música: la tuya o la que compone la propia app.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://postpedal2.pablofelip.online/">
+<meta property="og:image" content="https://postpedal2.pablofelip.online/compartir.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23020617'/%3E%3Cpath d='M5 26v-4h4v4zM11 26v-8h4v8z' fill='%233b82f6'/%3E%3Cpath d='M17 26V12h4v14z' fill='%23eab308'/%3E%3Cpath d='M23 26V6h4v20z' fill='%23ef4444'/%3E%3C/svg%3E">
 <meta name="claude:search" content="Sesiones de ciclo indoor con música propia o compuesta por la propia página. Se cargan canciones o se compone una sesión nueva, se eligen duración, intensidad, recuperación y terreno, y la página ordena las canciones, marca cadencia, esfuerzo y resistencia, y las funde a compás. Pantalla oscura con una gran cifra de RPM y el perfil de la sesión por zonas de color.">
 <style>
 :root{color-scheme:dark;--bg:#020617;--sup:#0f172a;--sup2:#1e293b;--tinta:#f1f5f9;--gris:#94a3b8;--azul:#60a5fa;--z:#3b82f6}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--tinta);font:16px/1.5 system-ui,"Noto Sans",sans-serif;overflow-x:clip}
 #preparar{max-width:860px;margin:auto;padding:18px 16px 56px}
-h1{font-size:22px;font-weight:900;letter-spacing:-.02em;margin:0 0 14px}
+#titulo{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}
+h1{font-size:22px;font-weight:900;letter-spacing:-.02em;margin:0}
 h2{font-size:20px;font-weight:800;margin:0}
 p{margin:0 0 12px;max-width:66ch}
 .gris{color:var(--gris)}
@@ -84,9 +93,24 @@ ol{list-style:none;margin:0;padding:0}
 #pausa{min-width:120px;min-height:60px;font-size:18px;border-radius:30px}
 #mandos button{min-height:60px}
 #mandos button:not(.pri){padding:8px 12px}
-#pie{margin-top:40px;padding-top:14px;border-top:1px solid var(--sup2);color:var(--gris);font-size:15px}
+#pie{display:flex;gap:12px;align-items:center;margin-top:40px;padding-top:14px;border-top:1px solid var(--sup2);color:var(--gris);font-size:15px}
 #pie p{margin:0}
-#pie a{color:var(--tinta)}
+#pie a,dialog a{color:var(--tinta)}
+#pie img{width:40px;height:40px;border-radius:50%;flex:none}
+dialog{width:min(680px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--sup2);border-radius:22px;background:var(--sup);color:var(--tinta);overscroll-behavior:contain}
+dialog::backdrop{background:rgb(2 6 23/.86)}
+#cierre{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 12px 10px 22px;background:var(--sup)}
+#cierre h2{font-size:22px;font-weight:900;line-height:1.2;text-wrap:balance}
+#cierre button{flex:none}
+#texto{padding:4px 22px 22px}
+#texto h3{font-size:17px;margin:22px 0 6px}
+#autor{display:flex;gap:16px;align-items:center;margin-top:24px;padding-top:20px;border-top:1px solid var(--sup2)}
+#autor img{width:88px;height:88px;border-radius:50%;flex:none}
+#autor p{margin:0 0 6px}
+#autor b{font-size:19px}
+#autor .enlaces{display:flex;flex-wrap:wrap;gap:4px 18px}
+#autor .enlaces a{padding:6px 0}
+html:has(dialog[open]){overflow:hidden}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){#rpm{transform:none!important}}
 @media(orientation:landscape) and (max-height:520px){#pedaleo{padding:8px 16px}#centro{display:grid;grid-template-columns:1fr 1fr;align-items:center;column-gap:20px}#rpm{font-size:min(52vh,30vw)}#cifra{grid-row:1/3}#pedaleo canvas{height:48px;margin:8px 0}#mandos button,#pausa{min-height:46px}}
@@ -94,7 +118,7 @@ ol{list-style:none;margin:0;padding:0}
 </head>
 <body>
 <main id="preparar">
-  <h1>PostPedal 2</h1>
+  <div id="titulo"><h1>PostPedal 2</h1><button id="acerca">Acerca de</button></div>
   <fieldset id="fuente"><legend class="oculta">Fuente de la música</legend><div class="ops">
     <label class="op"><input type="radio" name="fuente" value="propia">Tu música</label>
     <label class="op"><input type="radio" name="fuente" value="generada">Música generada</label>
@@ -133,8 +157,11 @@ ol{list-style:none;margin:0;padding:0}
   </section>
 
   <footer id="pie">
-    <p>Creado por <a href="https://github.com/pfelipm/postpedal2" target="_blank" rel="noopener">Pablo Felip</a></p>
-    <p>Software libre con licencia <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">AGPL-3.0</a>, sin garantía.</p>
+    <img src="pablo.webp" alt="" width="40" height="40">
+    <div>
+      <p>Creado por <a href="https://github.com/pfelipm/postpedal2" target="_blank" rel="noopener">Pablo Felip</a></p>
+      <p>Software libre con licencia <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">AGPL-3.0</a>, sin garantía.</p>
+    </div>
   </footer>
 </main>
 
@@ -155,6 +182,32 @@ ol{list-style:none;margin:0;padding:0}
     <button id="fin">Terminar</button>
   </div>
 </main>
+<dialog id="info" aria-labelledby="info-titulo">
+  <div id="cierre"><h2 id="info-titulo">El día que se calló la música</h2><button id="cerrar">Cerrar</button></div>
+  <div id="texto">
+    <p>El 26 de diciembre de 2026, justo antes de empezar mi clase de ciclo, se rompió la etapa de potencia del gimnasio. Muchos nos quedamos pedaleando en silencio, salvo algún entusiasta que se arrancó con villancicos.</p>
+    <p>Pensé en abrir <a href="https://github.com/pfelipm/postpedal" target="_blank" rel="noopener">PostPedal</a>, mi pequeña protesta anti-reggaeton, pero la música que generaba no motivaba nada. Esa misma tarde empezó PostPedal 2.</p>
+    <h3>Tu música</h3>
+    <p>Eliges canciones de tu dispositivo. La app detecta el pulso y la energía de cada una, las ordena y saca de ellas el entrenamiento.</p>
+    <h3>Música generada</h3>
+    <p>Eliges el entrenamiento y la app compone la música: electrónica con <em>crescendo</em> de postrock. Todo sale de melodías escritas, reglas y síntesis, sin grabaciones ni IA generativa.</p>
+    <h3>Mientras pedaleas</h3>
+    <p>La cifra grande es la cadencia, en pedaladas por minuto. Debajo tienes el esfuerzo, la resistencia y lo que viene después. Son orientativos: manda tu cuerpo.</p>
+    <h3>Si das clase</h3>
+    <p>Puedes usarla en tus sesiones, también en un gimnasio. Es gratis, no pide cuenta y no sube nada a internet. Solo pido que se mantenga el crédito.</p>
+    <div id="autor">
+      <img src="pablo-pixel.webp" alt="Retrato de Pablo Felip en estilo pixel art" width="88" height="88">
+      <div>
+        <p><b>Pablo Felip</b></p>
+        <p class="gris">Entusiasta del postrock, los videojuegos con buena historia y los gatos.</p>
+        <div class="enlaces">
+          <a href="https://github.com/pfelipm/postpedal2" target="_blank" rel="noopener">Código en GitHub</a>
+          <a href="https://www.linkedin.com/in/pfelipm/" target="_blank" rel="noopener">LinkedIn</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</dialog>
 <script src="analisis.js"></script>
 <script src="alac.js"></script>
 <script src="mezclador.js"></script>
