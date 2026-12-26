@@ -137,6 +137,30 @@ function crearViaje(lienzo) {
                 tinta = vec4(mix(t.rgb, vec3(1), .5), .5 * niebla(z));
             }
         }`, `vec2 q = gl_PointCoord * 2. - 1.; color = vec4(tinta.rgb * tinta.a * smoothstep(1., .1, dot(q, q)), 1); }`],
+        // Estrellas fugaces, cometas y meteoritos. tinta.a: largo de la cola en radios (negativo, cometa).
+        fugaz: [`uniform vec4 astro; uniform vec4 brillo; uniform vec2 forma; out vec4 tinta; out vec2 uv;
+        void main() {
+            vec2 e = vec2(gl_VertexID % 2, gl_VertexID / 2), eje = normalize(astro.zw), lado = vec2(-eje.y, eje.x);
+            float w = forma.x, L = forma.y, alto = L < 0. ? 9. : 4.;
+            uv = vec2(mix(-abs(L), 4., e.x), (e.y * 2. - 1.) * alto);
+            gl_Position = proyectar(vec3(astro.xy + (eje * uv.x + lado * uv.y) * w, 9.));
+            tinta = vec4(brillo.rgb * brillo.a, L);
+        }`, `float L = abs(tinta.a), s = clamp(-uv.x / L, 0., 1.), r = dot(uv, uv);
+            bool cometa = tinta.a < 0.;
+            float an = cometa ? .7 + 4.2 * s : 1. - .8 * s, d = uv.y / an;
+            float cola = pow(1. - s, cometa ? 1.7 : 2.2) * exp(-d * d) * exp(-2. * pow(max(uv.x, 0.), 2.));
+            vec3 c = tinta.rgb * (cola * .75 + exp(-r * .8)) + vec3(length(tinta.rgb) * .75) * exp(-r * 2.6);
+            if (cometa) { float q = uv.y + uv.x * .1; c += vec3(.25, .5, 1.) * length(tinta.rgb) * .3 * pow(1. - s, 1.3) * exp(-q * q * 1.4) * step(uv.x, 0.); }
+            color = vec4(c, 1); }`],
+        // Resplandor de un meteorito al caer tras el horizonte.
+        impacto: [`uniform vec4 astro; uniform vec4 brillo; out vec4 tinta; out vec2 uv;
+        void main() {
+            uv = vec2(gl_VertexID % 2, gl_VertexID / 2) * 2. - 1.;
+            gl_Position = proyectar(vec3(astro.xy + uv * vec2(1., .5) * astro.z, 9.));
+            tinta = vec4(brillo.rgb * brillo.a, astro.w);
+        }`, `float r = length(uv); if (r > 1.) discard;
+            float onda = exp(-pow((r - tinta.a) * 16., 2.)) * (1. - tinta.a) * .5;
+            color = vec4(tinta.rgb * (pow(1. - r, 2.6) + onda * smoothstep(-.1, .35, uv.y)), 1); }`],
         // Luz al fondo: del color de lo que viene.
         fondo: [`out vec4 tinta; out vec2 uv;
         void main() {
@@ -164,7 +188,7 @@ function crearViaje(lienzo) {
             gl.attachShader(p, compilar(gl.FRAGMENT_SHADER, PINTAR + f));
             gl.linkProgram(p);
             if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p));
-            for (const x of ['datos', 'banda', 'escala', 'cam', 'primero', 'energia', 'tiempo', 'recorrido', 'giro', 'punto']) u[x] = gl.getUniformLocation(p, x);
+            for (const x of ['datos', 'banda', 'escala', 'cam', 'primero', 'energia', 'tiempo', 'recorrido', 'giro', 'punto', 'astro', 'brillo', 'forma']) u[x] = gl.getUniformLocation(p, x);
             prog[n] = { p, u };
         }
         textura = gl.createTexture();
@@ -183,6 +207,61 @@ function crearViaje(lienzo) {
     const datos = new Float32Array(CORTES * 8), banda = new Float32Array(BANDAS), techo = new Float32Array(BANDAS).fill(120);
     let P = null, tiempo = 0, bytes = null, energia = 0.4, calidad = 1, lentos = 0, cuadros = 0, giro = 0, ladeo = 0;
 
+    // --- El cielo del valle ---
+    // Cada astro espera un tiempo al azar y, cumplido, sale con el siguiente golpe de la música.
+    const cielo = [], azar = (a, b) => a + Math.random() * (b - a);
+    const turno = { fugaz: 2, meteorito: 9, cometa: 5 };
+    let agudos = 0, graves = 0, golpeA = false, golpeG = false, abierto = false;
+
+    function lanzar(tipo, hw = 4, hh = 6) {
+        const s = Math.random() < 0.5 ? -1 : 1;
+        if (tipo === 'fugaz') cielo.push({ tipo, x: s * azar(0.1, 0.9) * hw, y: Math.max(1.6, azar(0.26, 0.5) * hh), vx: -s * azar(5, 9), vy: -azar(1.2, 3), t: 0, dura: azar(0.8, 1.3), w: azar(0.035, 0.05), largo: azar(55, 90), luz: 0.95, rgb: [0.72, 0.85, 1] });
+        else if (tipo === 'meteorito') {
+            const dura = azar(1.5, 2.1), x = -s * azar(0.15, 0.7) * hw, vx = -s * azar(1.4, 2.4), vy = -azar(0.4, 0.5) * hh / dura;
+            cielo.push({ tipo, x: x - vx * dura, y: 0.55 - vy * dura, vx, vy, t: 0, dura, w: 0.07, largo: 52, luz: 1, rgb: [1, 0.55, 0.2] });
+        } else {
+            const dura = azar(13, 18);
+            cielo.push({ tipo, x: s * hw * 1.15, y: Math.max(1.7, azar(0.28, 0.42) * hh), vx: -s * hw * 2.5 / dura, vy: -azar(0.04, 0.12), t: 0, dura, w: 0.075, largo: -58, luz: 0.85, rgb: [0.5, 0.95, 0.95] });
+        }
+    }
+    function moverCielo(dt, apertura, hw, hh) {
+        // Al salir a cielo abierto no se hace esperar demasiado.
+        if (apertura > 0.6 && !abierto) { abierto = true; turno.fugaz = azar(0.5, 2.5); turno.meteorito = azar(6, 14); turno.cometa = Math.min(turno.cometa, azar(3, 12)); }
+        if (apertura < 0.3) abierto = false;
+        for (const tipo in turno) {
+            if (!abierto) break;
+            turno[tipo] -= dt;
+            // Si la música no da un golpe claro en 4 s, sale igualmente.
+            const listo = tipo === 'cometa' || turno[tipo] < -4 || (tipo === 'fugaz' ? golpeA : golpeG);
+            if (turno[tipo] > 0 || !listo) continue;
+            lanzar(tipo, hw, hh);
+            turno[tipo] = tipo === 'fugaz' ? azar(1.5, 8) : tipo === 'meteorito' ? azar(12, 30) : azar(30, 70);
+        }
+        for (let i = cielo.length - 1; i >= 0; i--) {
+            const a = cielo[i];
+            a.t += dt; a.x += (a.vx || 0) * dt; a.y += (a.vy || 0) * dt;
+            if (a.t < a.dura) continue;
+            cielo.splice(i, 1);
+            if (a.tipo === 'meteorito') cielo.push({ tipo: 'impacto', x: a.x, y: 0.45, t: 0, dura: 2.6 });
+        }
+    }
+    function pintarCielo(usar, apertura) {
+        for (const a of cielo) {
+            const x = a.t / a.dura, u = usar(a.tipo === 'impacto' ? 'impacto' : 'fugaz');
+            if (a.tipo === 'impacto') {
+                gl.uniform4f(u.astro, a.x, a.y, 1.5 + 3 * Math.sqrt(x), 0.15 + 0.85 * Math.sqrt(x));
+                gl.uniform4f(u.brillo, 1, 0.6, 0.3, 0.6 * Math.min(1, x * 9) * (1 - x) ** 2 * apertura);
+            } else {
+                // Aparece y se apaga con suavidad; el meteorito, en cambio, llega encendido al suelo.
+                const luz = Math.min(1, x * 6) * (a.tipo === 'meteorito' ? 1 : Math.min(1, (1 - x) * 3));
+                gl.uniform4f(u.astro, a.x, a.y, a.vx, a.vy);
+                gl.uniform4f(u.brillo, ...a.rgb, a.luz * luz * apertura);
+                gl.uniform2f(u.forma, a.w, a.largo * Math.min(1, 0.25 + x * 3));
+            }
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        }
+    }
+
     // Niveles de 0 a 1 por banda, relativos a lo más alto reciente: da igual el volumen de la canción.
     function escuchar(esp, dt) {
         if (!esp) return;
@@ -199,6 +278,10 @@ function crearViaje(lienzo) {
             banda[b] += (v - banda[b]) * Math.min(1, dt * (v > banda[b] ? 30 : 7));
             suma += m;
         }
+        // Un golpe es una banda que sube de pronto respecto a su nivel reciente.
+        const g = (banda[0] + banda[1] + banda[2]) / 3, a = (banda[6] + banda[7] + banda[8] + banda[9]) / 4;
+        golpeG = g > graves + 0.16; golpeA = a > agudos + 0.12;
+        graves += (g - graves) * Math.min(1, dt * 3); agudos += (a - agudos) * Math.min(1, dt * 3);
         energia += (limitar(suma / BANDAS / 185, 0.25, 1.1) - energia) * Math.min(1, dt * 2.5);
     }
 
@@ -268,12 +351,15 @@ function crearViaje(lienzo) {
         const u = usar('puntos');
         gl.uniform1f(u.recorrido, q * L % 26); gl.uniform1f(u.giro, giro); gl.uniform1f(u.punto, 1.6 * densidad);
         gl.drawArrays(gl.POINTS, 0, 380);
+        const apertura = datos[27];
+        moverCielo(dt, apertura, w / 2 / zoom * 9, h / 2 / zoom * 9);
+        pintarCielo(usar, apertura);
         usar('losetas'); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, (CORTES - 1) * SECTORES);
         usar('railes'); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, CORTES * 2, SECTORES);
         usar('aros'); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 146, CORTES);
     }
 
-    return { pintar, olvidar() { P = null; }, get calidad() { return calidad; }, get posicion() { return P; }, gl };
+    return { pintar, lanzar, cielo, olvidar() { P = null; }, get calidad() { return calidad; }, get posicion() { return P; }, gl };
 }
 
 if (typeof module !== 'undefined') module.exports = { trazarViaje, pedalada };

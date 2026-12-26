@@ -15,6 +15,7 @@
     let guarda = true;
     let fuente = 'propia';    // o 'generada'
     let viaje = null, traza = null, en3d = false, antes3d = 0;
+    let escucha = null;       // pieza que se está preescuchando: { i, tirando }
     let obra = null;          // composición en curso: { taller, avance }
     const compositor = crearCompositor();
 
@@ -159,6 +160,7 @@
     let anticipo;
     function proponer() {
         if (pedaleando) return;
+        callar();
         if (sesion) sesion.canciones.forEach(soltar);
         if (fuente === 'generada') { proponerGenerada(); return; }
         dejarDeComponer();
@@ -199,7 +201,7 @@
         if (faltan.length === s.canciones.length) almacen.vaciarPiezas().catch(() => { });
         const taller = abrirTaller(faltan, {
             alAvanzar: x => { if (obra) { obra.avance = x; pintarBoton(); } },
-            alTerminar: (i, blob) => { s.canciones[i].archivo = blob; almacen.guardarPieza(s.clave, i, blob).catch(() => { }); if (s === sesion) dibujar($('plan'), s); }
+            alTerminar: (i, blob) => { s.canciones[i].archivo = blob; almacen.guardarPieza(s.clave, i, blob).catch(() => { }); if (s === sesion) { dibujar($('plan'), s); pintarFila(i); } }
         });
         obra = { taller, avance: 0 };
         mantenerPantalla();
@@ -276,6 +278,7 @@
         $('otra').disabled ||= !s.generada && n < 3;
         $('plan').setAttribute('aria-label', 'Perfil de la sesión: ' + t);
         dibujar($('plan'), s);
+        $('orden').className = s.generada ? 'oible' : '';
         s.canciones.forEach((c, i) => {
             const dif = Math.round((c.tempo - 1) * 100), sig = s.canciones[i + 1];
             const r = s.generada ? c.tramos.flatMap(x => x.rpm).map(Math.round) : [Math.round(cadencia(c) * c.tempo)], r0 = Math.min(...r), r1 = Math.max(...r);
@@ -284,7 +287,60 @@
                 el('b', { className: 'corta', textContent: c.nombre, title: c.nombre }),
                 el('span', { className: 'rpm num', textContent: `${r0 === r1 ? r0 : `${r0}-${r1}`} RPM` }),
                 el('span', { className: 'gris paso', textContent: s.generada ? c.papel : [dif ? `Tempo ${dif > 0 ? '+' : '−'}${Math.abs(dif)} %` : '', sig ? textoPaso(c, sig) : 'Vuelta a la calma'].filter(Boolean).join('. ') })));
+            if (s.generada) pintarFila(i);
         });
+    }
+
+    // --- Preescucha de las piezas generadas ---
+
+    const ICONO = { oir: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>', parar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z"/></svg>' };
+    // Botón de escuchar de una pieza (cuando ya está compuesta) y, si suena, su barra de avance.
+    function pintarFila(i) {
+        const li = $('orden').children[i], c = sesion.canciones[i], suena = escucha?.i === i;
+        if (!li || !c.archivo) return;
+        let b = li.querySelector('.oir');
+        if (!b) li.append(b = el('button', { className: 'oir', onclick: () => escucha?.i === i ? callar() : oir(i) }));
+        b.innerHTML = suena ? ICONO.parar : ICONO.oir;
+        b.setAttribute('aria-label', `${suena ? 'Parar' : 'Escuchar'} ${c.nombre}`);
+        li.querySelector('.ir')?.remove();
+        if (!suena) return;
+        const barra = el('input', {
+            type: 'range', min: 0, max: Math.floor(c.salida), step: 1, attrs: { 'aria-label': `Punto de ${c.nombre}` },
+            oninput: () => { escucha.tirando = true; pintarEscucha(); },
+            onchange: () => { escucha.tirando = false; mz.irA(+barra.value); }
+        });
+        li.append(el('div', { className: 'ir num' }, barra, el('span', {})));
+        pintarEscucha();
+    }
+    function pintarEscucha() {
+        const [barra, texto] = $('orden').children[escucha.i].querySelector('.ir').children;
+        if (!escucha.tirando && mz.actual) barra.value = mz.plato.el.currentTime;
+        texto.textContent = `${mmss(+barra.value)} / ${mmss(+barra.max)}`;
+        barra.setAttribute('aria-valuetext', texto.textContent);
+    }
+    async function oir(i) {
+        callar();
+        const c = { ...sesion.canciones[i], preparando: null }, e = escucha = { i, tirando: false };
+        mz.preparar();
+        mz.ctx.resume();
+        mz.clic = false;
+        mz.lista = [c];
+        // Empieza poco antes del momento más intenso, que es lo que se quiere oír.
+        const cima = c.tramos.reduce((a, x) => x.esfuerzo > a.esfuerzo ? x : a);
+        try {
+            await asegurar(0);
+            if (escucha === e) await mz.tocar(0, Math.max(c.entrada, cima.a - 8));
+            if (escucha === e) pintarFila(i);
+        } catch { if (escucha === e) { callar(); decir('No se ha podido reproducir la pieza.'); } }
+    }
+    function callar() {
+        if (!escucha) return;
+        const { i } = escucha;
+        escucha = null;
+        mz.parar();
+        mz.lista.forEach(soltar);
+        mz.lista = [];
+        pintarFila(i);
     }
 
     function pintarLista() {
@@ -368,6 +424,7 @@
 
     async function empezar() {
         if (revisada) { mz.parar(); revisada = null; }
+        callar();
         clearTimeout(anticipo);
         // Preparar el audio dentro del propio toque: los móviles lo exigen.
         mz.preparar();
@@ -402,7 +459,7 @@
         proponer();
     }
 
-    mz.alAcabar = () => { if (pedaleando) { terminar(); decir('Sesión terminada. ¡Buen trabajo!'); } };
+    mz.alAcabar = () => { callar(); if (pedaleando) { terminar(); decir('Sesión terminada. ¡Buen trabajo!'); } };
 
     function situacion() {
         const v = mz.visible, c = v.cancion;
@@ -423,7 +480,7 @@
         const s = situacion(), z = zona(s.x.esfuerzo), r = resistencia(s.x.esfuerzo, s.rpm);
         document.documentElement.style.setProperty('--z', z.color);
         $('cancion').textContent = s.c.nombre;
-        $('total').textContent = `Quedan ${mmss(sesion.dur - s.t)}`;
+        $('total').innerHTML = `<span class="largo">Quedan </span><span class="corto" aria-hidden="true">−</span>${mmss(sesion.dur - s.t)}`;
         $('rpm').textContent = s.rpm;
         $('zona').textContent = `${z.nombre}, ${z.texto.toLowerCase().replace('vo₂', 'VO₂')}`;
         $('resis').textContent = `Esfuerzo ${s.x.esfuerzo} %, resistencia ${r.texto.toLowerCase()}`;
@@ -459,6 +516,7 @@
 
     function animar(ahora) {
         requestAnimationFrame(animar);
+        if (escucha && mz.actual && ++cuadro % 10 === 0) pintarEscucha();
         if (!pedaleando || !mz.sonando || !mz.actual) return;
         if (++cuadro % 10 === 0) pintarPedaleo();
         viajar(ahora);
@@ -518,6 +576,11 @@
     $('acerca').onclick = () => { $('info').showModal(); $('info').scrollTop = 0; };
     $('cerrar').onclick = () => $('info').close();
     $('info').onclick = e => { if (e.target === $('info')) $('info').close(); };   // toque fuera del cuadro
+    for (const b of document.querySelectorAll('.pantalla')) {
+        b.hidden = !document.fullscreenEnabled;     // el iPhone no lo permite
+        b.onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: 'hide' })).catch(() => { });
+        document.addEventListener('fullscreenchange', () => b.setAttribute('aria-pressed', !!document.fullscreenElement));
+    }
     $('ver3d').onclick = () => { en3d = !en3d; poner3d(en3d); recordar(); pintarPedaleo(); };
     $('pausa').onclick = () => mz.alternar();
     $('salta').onclick = () => { mz.saltar(); pintarPedaleo(); };

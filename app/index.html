@@ -18,15 +18,19 @@
 <meta property="og:url" content="https://postpedal2.pablofelip.online/">
 <meta property="og:image" content="https://postpedal2.pablofelip.online/compartir.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23020617'/%3E%3Cpath d='M5 26v-4h4v4zM11 26v-8h4v8z' fill='%233b82f6'/%3E%3Cpath d='M17 26V12h4v14z' fill='%23eab308'/%3E%3Cpath d='M23 26V6h4v20z' fill='%23ef4444'/%3E%3C/svg%3E">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="manifest" href="manifest.json">
 <meta name="claude:search" content="Sesiones de ciclo indoor con música propia o compuesta por la propia página. Se cargan canciones o se compone una sesión nueva, se eligen duración, intensidad, recuperación y terreno, y la página ordena las canciones, marca cadencia, esfuerzo y resistencia, y las funde a compás. Pantalla oscura con una gran cifra de RPM y el perfil de la sesión por zonas de color.">
 <style>
 :root{color-scheme:dark;--bg:#020617;--sup:#0f172a;--sup2:#1e293b;--tinta:#f1f5f9;--gris:#94a3b8;--azul:#60a5fa;--z:#3b82f6}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--tinta);font:16px/1.5 system-ui,"Noto Sans",sans-serif;overflow-x:clip}
 #preparar{max-width:860px;margin:auto;padding:18px 16px 56px}
-#titulo{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}
-h1{font-size:22px;font-weight:900;letter-spacing:-.02em;margin:0}
+#titulo{display:flex;align-items:center;gap:8px;margin:0 0 14px}
+h1{display:flex;align-items:center;gap:10px;flex:1;font-size:22px;font-weight:900;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1 img{flex:none}
+.pantalla{flex:none;width:44px;padding:0}
 h2{font-size:20px;font-weight:800;margin:0}
 p{margin:0 0 12px;max-width:66ch}
 .gris{color:var(--gris)}
@@ -65,7 +69,13 @@ ol{list-style:none;margin:0;padding:0}
 .corta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #orden b{font-weight:700}
 #orden .rpm{font-weight:800}
-#orden .paso{grid-column:2/-1;font-size:15px}
+#orden .paso{grid-column:2/4;font-size:15px}
+#orden.oible li{grid-template-columns:52px minmax(0,1fr) auto 44px}
+#orden.oible b{white-space:normal;text-wrap:balance;line-height:1.3}
+#orden .oir{grid-area:1/4/3/5;align-self:center;width:44px;padding:0;border-radius:50%}
+#orden .oir svg{width:18px;height:18px;fill:currentColor}
+#orden .ir{grid-column:1/-1;display:flex;align-items:center;gap:12px;font-weight:600}
+#orden .ir input{flex:1;height:44px;margin:0;accent-color:var(--azul);cursor:pointer}
 
 #lista li{background:var(--sup);border-radius:16px;margin-bottom:8px;padding:6px 14px}
 .can{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:52px}
@@ -77,9 +87,10 @@ ol{list-style:none;margin:0;padding:0}
 #estado{min-height:24px;margin:10px 0 0;font-weight:600}
 
 #pedaleo{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;max-width:860px;margin:auto;padding:12px 16px 18px;text-align:center}
-#arriba{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;font-weight:700;font-size:18px}
+#arriba{display:grid;grid-template-columns:minmax(0,1fr) auto auto minmax(0,1fr);align-items:center;gap:8px;font-weight:700;font-size:18px}
 #arriba #cancion{text-align:left}
 #arriba #total{text-align:right}
+#total .corto{display:none}
 #arriba .corta{color:var(--gris)}
 #centro{flex:1;display:flex;flex-direction:column;justify-content:center;padding:6px 0}
 #rpm{font-size:clamp(120px,min(38vw,34vh),270px);font-weight:900;line-height:.92;letter-spacing:-.05em;font-variant-numeric:tabular-nums;color:var(--z);will-change:transform}
@@ -129,13 +140,14 @@ html:has(dialog[open]){overflow:hidden}
 .v3d #centro>div:last-child{grid-column:1/-1;grid-row:3}
 .v3d #arriba .corta,.v3d #unidad{color:#cbd5e1}
 [hidden]{display:none!important}
+@media(max-width:480px){#arriba{grid-template-columns:minmax(0,1fr) auto auto auto}#total .largo{position:absolute;clip-path:inset(50%)}#total .corto{display:inline}}
 @media(prefers-reduced-motion:reduce){#rpm{transform:none!important}}
 @media(orientation:landscape) and (max-height:520px){#pedaleo{padding:8px 16px}#centro{display:grid;grid-template-columns:1fr 1fr;align-items:center;column-gap:20px}#rpm{font-size:min(52vh,30vw)}#cifra{grid-row:1/3}.v3d #centro{grid-template:1fr auto/auto minmax(0,1fr)}.v3d #rpm{font-size:min(30vh,18vw)}.v3d #cifra{grid-row:auto}.v3d #centro>div:last-child{grid-row:2}.v3d #pedaleo::before{height:120px}.v3d #pedaleo::after{height:150px}#pedaleo canvas{height:48px;margin:8px 0}#mandos button,#pausa{min-height:46px}}
 </style>
 </head>
 <body>
 <main id="preparar">
-  <div id="titulo"><h1>PostPedal 2</h1><button id="acerca">Acerca de</button></div>
+  <div id="titulo"><h1><img src="icono.svg" alt="" width="40" height="40">PostPedal 2</h1><button class="pantalla" aria-pressed="false" aria-label="Pantalla completa" title="Pantalla completa"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="acerca">Acerca de</button></div>
   <fieldset id="fuente"><legend class="oculta">Fuente de la música</legend><div class="ops">
     <label class="op"><input type="radio" name="fuente" value="propia">Tu música</label>
     <label class="op"><input type="radio" name="fuente" value="generada">Música generada</label>
@@ -184,7 +196,7 @@ html:has(dialog[open]){overflow:hidden}
 
 <canvas id="viaje" hidden aria-hidden="true"></canvas>
 <main id="pedaleo" hidden>
-  <div id="arriba"><span id="cancion" class="corta"></span><button id="ver3d" aria-pressed="false" aria-label="Viaje 3D">3D</button><span id="total" class="num"></span></div>
+  <div id="arriba"><span id="cancion" class="corta"></span><button id="ver3d" aria-pressed="false" aria-label="Viaje 3D">3D</button><button class="pantalla" aria-pressed="false" aria-label="Pantalla completa" title="Pantalla completa"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><span id="total" class="num"></span></div>
   <div id="centro">
     <div id="cifra"><div id="rpm">--</div><div id="unidad">RPM</div></div>
     <div><div id="zona"></div><div id="resis"></div></div>
@@ -209,9 +221,11 @@ html:has(dialog[open]){overflow:hidden}
     <p>Eliges canciones de tu dispositivo. La app detecta el pulso y la energía de cada una, las ordena y saca de ellas el entrenamiento.</p>
     <h3>Música generada</h3>
     <p>Eliges el entrenamiento y la app compone la música: electrónica con <em>crescendo</em> de postrock. Todo sale de melodías escritas, reglas y síntesis, sin grabaciones ni IA generativa.</p>
+    <p>Antes de subirte a la bici puedes escuchar cada pieza: el botón de la lista arranca justo antes de su mejor momento.</p>
     <h3>Mientras pedaleas</h3>
     <p>La cifra grande es la cadencia, en pedaladas por minuto. También ves el esfuerzo, la resistencia y lo que viene después. Son orientativos: manda tu cuerpo.</p>
-    <p>El botón 3D convierte la sesión en un camino: cada aro que cruzas es una pedalada y su color, la zona que toca. Con esfuerzo es un túnel; al recuperar, se abre al cielo. Gasta más batería.</p>
+    <p>El botón 3D convierte la sesión en un camino: cada aro que cruzas es una pedalada y su color, la zona que toca. Con esfuerzo es un túnel; al recuperar, se abre al cielo, y a veces cae algo. Gasta más batería.</p>
+    <p>El botón de las cuatro esquinas la pone a pantalla completa. En iPhone no aparece: allí, añade la página a la pantalla de inicio desde el menú Compartir.</p>
     <h3>Si das clase</h3>
     <p>Puedes usarla en tus sesiones, también en un gimnasio. Es gratis, no pide cuenta y no sube nada a internet. Solo pido que se mantenga el crédito.</p>
     <div id="autor">

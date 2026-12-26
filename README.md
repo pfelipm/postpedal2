@@ -8,6 +8,13 @@
 
 > Estado: en desarrollo. Los dos modos funcionan; falta rodarlos en móviles y en clase.
 
+<p align="center">
+  <img src="imagenes/sesion.webp" alt="Lista de piezas generadas, con una de ellas sonando" width="24%">
+  <img src="imagenes/pedaleo.webp" alt="Pantalla de pedaleo: 92 RPM en zona 5" width="24%">
+  <img src="imagenes/tunel.webp" alt="Viaje 3D: túnel rojo durante un ataque" width="24%">
+  <img src="imagenes/valle.webp" alt="Viaje 3D: valle azul de recuperación con un cometa y un meteorito" width="24%">
+</p>
+
 ## La chispa
 
 El 26 de diciembre de 2026, justo antes de empezar mi clase de ciclo, se rompió la etapa de potencia del gimnasio. Nada de música. Muchos nos quedamos pedaleando en silencio, salvo por algún entusiasta que se arrancó con villancicos.
@@ -45,12 +52,15 @@ Lo primero que pensé fue abrir [PostPedal](https://github.com/pfelipm/postpedal
 2. **La receta.** Cada pieza se divide en partes (arranque, subida, ataque, respiro, remonte…) con sus compases, su tempo y su esfuerzo. En llano hay un golpe por pedalada; en subida, dos.
 3. **La partitura.** Seis motivos escritos a mano, con sus acordes y su melodía, se combinan con variantes de arpegio, bajo, batería y entrada. Unas reglas añaden segundas voces y adornos sin notas que choquen.
 4. **El sonido.** Todo se sintetiza con fórmulas, incluida la guitarra, y se guarda comprimido en el dispositivo. Solo se conserva la última sesión.
+5. **La preescucha.** Cada pieza se puede oír en cuanto está compuesta. Empieza poco antes de su momento más intenso y una barra permite moverse por ella.
+
+Los títulos no los inventa la app: son 32, escritos de antemano por Claude al estilo del postrock, y se reparten al azar sin repetirse.
 
 El estilo es electrónica con *crescendo* de postrock.
 
 ## El viaje 3D
 
-<img src="imagenes/viaje.jpg" alt="Cuatro momentos del viaje 3D: valle azul de recuperación, túnel amarillo, túnel rojo de ataque y salida del túnel naranja hacia el azul" width="100%">
+<img src="imagenes/valle-ancho.webp" alt="Valle de recuperación con un cometa, una estrella fugaz y un meteorito sobre el horizonte" width="100%">
 
 El botón **3D** de la pantalla de pedaleo convierte la sesión en un camino, heredero del túnel de PostPedal:
 
@@ -58,6 +68,9 @@ El botón **3D** de la pantalla de pedaleo convierte la sesión en un camino, he
 - El color de cada aro es la zona que toca en ese punto, así que ves llegar los cambios.
 - Con esfuerzo es un túnel; al recuperar, se abre a un valle con estrellas.
 - Las paredes se encienden y se deforman con lo que suena.
+- En el valle caen estrellas fugaces, meteoritos y algún cometa. Cada uno espera un tiempo al azar; las estrellas y los meteoritos salen, además, con un golpe de la música.
+
+<img src="imagenes/tunel-ancho.webp" alt="Túnel rojo durante un ataque en zona 5" width="100%">
 
 Está hecho con WebGL2, sin bibliotecas. Si el dispositivo va justo, baja la resolución antes que la fluidez.
 
@@ -89,6 +102,7 @@ Por eso la música la aporta cada cual, o la compone la app.
 | `app/guion.js` | Convierte los ajustes en una sesión de piezas por componer |
 | `app/compositor.js` | Escribe la partitura de cada pieza y la sintetiza |
 | `app/viaje.js` | Dibuja el viaje 3D |
+| `app/icono.svg`, `app/manifest.json` | Icono e instalación en la pantalla de inicio. El icono lo genera `imagenes/icono.py` |
 | `app/taller.js` | Compone varias piezas a la vez en segundo plano y las comprime |
 | `app/almacen.js` | Guarda la biblioteca y la última sesión compuesta en el navegador |
 | `app/ejemplo.js` | Pistas sintéticas para probar la app sin música |

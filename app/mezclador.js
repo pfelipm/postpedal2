@@ -178,6 +178,7 @@ class Mezclador {
     irA(t) {
         if (this.indice < 0) return;
         this.cancelar();
+        this.adios = 0;
         this.fijar(this.plato.vol.gain, this.actual.ganancia);
         this.fijar(this.plato.graves.gain, 0);
         this.plato.el.currentTime = limitar(t, 0, this.actual.dur - 1);
