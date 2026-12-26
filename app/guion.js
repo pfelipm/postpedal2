@@ -132,11 +132,7 @@ function generarSesionMusical(op, C) {
     // Cada pieza se despide al tempo con el que entra la siguiente, si comparten terreno.
     recetas.forEach((r, i) => { const s = recetas[i + 1]; if (s && s.pedal === r.pedal) r.partes[r.partes.length - 1].bpm[1] = s.partes[0].bpm[0]; });
 
-    const limites = (r, i) => {
-        const p = C.planear(r), n = p.pulsos - (i < recetas.length - 1 ? op.pedaladas * r.pedal : 0);
-        return { p, entrada: p.T[0], salida: p.T[n] };
-    };
-    const duracion = () => recetas.reduce((s, r, i) => { const l = limites(r, i); return s + l.salida - l.entrada; }, 0);
+    const duracion = () => recetas.reduce((s, r, i) => { const l = limitesPieza(op, recetas, i, C); return s + l.salida - l.entrada; }, 0);
     // Se alargan o acortan partes, de ocho en ocho compases, hasta acercarse a lo pedido.
     let falta = op.minutos * 60 - duracion();
     for (let v = 0; v < 400 && Math.abs(falta) > 6; v++) {
@@ -146,10 +142,20 @@ function generarSesionMusical(op, C) {
         g.c = c;
         falta = op.minutos * 60 - duracion();
     }
+    return montarSesionMusical(op, recetas, C);
+}
 
+// Una pieza sale antes de su final si detrás viene otra, para dejar sitio al fundido.
+function limitesPieza(op, recetas, i, C) {
+    const p = C.planear(recetas[i]), n = p.pulsos - (i < recetas.length - 1 ? op.pedaladas * recetas[i].pedal : 0);
+    return { p, entrada: p.T[0], salida: p.T[n] };
+}
+
+// Sesión a partir de sus recetas, recién hechas o leídas de un archivo.
+function montarSesionMusical(op, recetas, C) {
     let t = 0;
     const canciones = recetas.map((receta, i) => {
-        const { p, entrada, salida } = limites(receta, i), tramos = [];
+        const { p, entrada, salida } = limitesPieza(op, recetas, i, C), tramos = [];
         for (const x of p.tramos) {
             if (x.a >= salida - 1) continue;
             const b = Math.min(x.b, salida), ant = tramos[tramos.length - 1];
@@ -172,4 +178,4 @@ function generarSesionMusical(op, C) {
     };
 }
 
-if (typeof module !== 'undefined') module.exports = { generarSesionMusical, recetaPieza, TITULOS };
+if (typeof module !== 'undefined') module.exports = { generarSesionMusical, montarSesionMusical, recetaPieza, TITULOS, PAPELES };

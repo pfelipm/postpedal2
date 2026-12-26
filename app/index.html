@@ -84,6 +84,13 @@ ol{list-style:none;margin:0;padding:0}
 .can small{display:block;font-size:15px}
 .revisar{padding:4px 0 10px}
 .revisar .fila{margin-top:8px}
+#abierta{background:var(--sup);border-radius:16px;padding:12px 14px;margin-bottom:18px;scroll-margin-top:12px}
+#abierta .can{grid-template-columns:minmax(0,1fr) auto}
+#abierta p{margin:0}
+#abierta-nombre{font-weight:700;overflow-wrap:anywhere}
+#abierta .fila,#abierta-aviso:not(:empty){margin-top:10px}
+#faltan{margin-top:4px}
+#faltan ul{margin:8px 0;padding-left:20px;overflow-wrap:anywhere}
 #estado{min-height:24px;margin:10px 0 0;font-weight:600}
 
 #pedaleo{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;max-width:860px;margin:auto;padding:12px 16px 18px;text-align:center}
@@ -158,12 +165,25 @@ html:has(dialog[open]){overflow:hidden}
     <label class="op"><input type="radio" name="fuente" value="propia">Tu música</label>
     <label class="op"><input type="radio" name="fuente" value="generada">Música generada</label>
   </div></fieldset>
+  <section id="abierta" aria-label="Sesión abierta" hidden>
+    <div class="can"><p id="abierta-nombre"></p><button id="cerrar-abierta">Cerrar</button></div>
+    <div id="faltan" hidden>
+      <p id="faltan-texto"></p>
+      <ul id="faltan-lista"></ul>
+      <div class="fila">
+        <label class="boton pri">Elegir canciones<input type="file" id="traer" accept="audio/*,.mp3,.flac,.m4a,.ogg,.opus,.wav" multiple></label>
+        <label class="boton" id="carpeta" hidden>Elegir carpeta<input type="file" webkitdirectory></label>
+      </div>
+    </div>
+    <p id="abierta-aviso" class="aviso" role="status"></p>
+  </section>
   <section id="vacio" hidden>
     <h2>Pedalea con tu música</h2>
     <p>Elige canciones de este dispositivo y PostPedal montará la sesión con ellas. Unas 10 dan para 45 minutos. Admite FLAC, M4A, MP3, OGG y WAV, y nada se sube a internet.</p>
     <div class="fila">
       <label class="boton pri">Elegir canciones<input type="file" id="archivos" accept="audio/*,.mp3,.flac,.m4a,.ogg,.opus,.wav" multiple></label>
       <button id="ejemplo">Probar con pistas de ejemplo</button>
+      <label class="boton">Abrir sesión<input type="file" class="abrir" accept=".json,application/json,audio/*,.mp3,.flac,.m4a,.ogg,.opus,.wav" multiple></label>
     </div>
   </section>
 
@@ -176,6 +196,8 @@ html:has(dialog[open]){overflow:hidden}
       <div class="fila">
         <button id="empezar" class="pri">A pedalear</button>
         <button id="otra">Otra mezcla</button>
+        <button id="guardar">Guardar sesión</button>
+        <label class="boton">Abrir sesión<input type="file" class="abrir" accept=".json,application/json,audio/*,.mp3,.flac,.m4a,.ogg,.opus,.wav" multiple></label>
       </div>
       <ol id="orden"></ol>
     </div>
@@ -258,6 +280,7 @@ html:has(dialog[open]){overflow:hidden}
 <script src="compositor.js"></script>
 <script src="guion.js"></script>
 <script src="taller.js"></script>
+<script src="archivo.js"></script>
 <script src="almacen.js"></script>
 <script src="ejemplo.js"></script>
 <script src="viaje.js"></script>

@@ -44,6 +44,7 @@ Lo primero que pensé fue abrir [PostPedal](https://github.com/pfelipm/postpedal
 - **Sin fricción de formatos.** Admite FLAC, MP3, M4A, OGG y WAV. Incluye un lector propio de ALAC (M4A sin pérdidas), que Chrome no sabe abrir.
 - **La música generada se calcula antes de empezar,** para que nada pueda fallar a mitad de sesión.
 - **Cada sesión generada es distinta y repetible.** Una semilla elige melodía, acordes, tonalidad, arpegio, bajo y batería de cada pieza. «Otra mezcla» cambia la semilla; con la misma sale la misma música.
+- **Las sesiones se guardan resueltas.** El archivo lleva el resultado, no solo los ajustes, para que salga igual aunque cambien la biblioteca o el generador.
 - **Sin dependencias ni compilación.** JavaScript a secas.
 
 ## Cómo se compone la música
@@ -57,6 +58,19 @@ Lo primero que pensé fue abrir [PostPedal](https://github.com/pfelipm/postpedal
 Los títulos no los inventa la app: son 160, escritos de antemano por Claude al estilo del postrock. Hay grupos distintos para empezar, trabajar, el gran final y la vuelta a la calma, y «Otra mezcla» tarda varias sesiones en repetir alguno.
 
 El estilo es electrónica con *crescendo* de postrock.
+
+## Guardar y compartir sesiones
+
+**Guardar sesión** descarga un archivo JSON de pocos KB y **Abrir sesión** la recupera tal cual. El archivo nunca lleva música dentro.
+
+| | Qué guarda | Qué hace falta para abrirla |
+|---|---|---|
+| **Música generada** | Los ajustes y la receta de cada pieza | Solo el archivo: la app vuelve a componer la música |
+| **Tu música** | Nombre, tamaño y duración de cada canción, puntos de entrada y salida, tempo, esfuerzos y pulsos corregidos | El archivo y las canciones |
+
+Con tu música, la app busca primero las canciones en la biblioteca del navegador. Si falta alguna, dice cuál y permite añadirla, elegir una carpeta entera en el ordenador (solo coge las que necesita) o pedalear sin ella. También se pueden elegir a la vez el archivo de la sesión y sus canciones. Reconoce una canción aunque hayas cambiado su nombre o la tengas en otro formato, siempre que dure lo mismo.
+
+Las sesiones con las pistas de ejemplo no se pueden guardar, porque esas pistas no se conservan.
 
 ## El viaje 3D
 
@@ -106,6 +120,7 @@ Por eso la música la aporta cada cual, o la compone la app.
 | `app/viaje.js` | Dibuja el viaje 3D |
 | `app/icono.svg`, `app/manifest.json` | Icono e instalación en la pantalla de inicio. El icono lo genera `imagenes/icono.py` |
 | `app/taller.js` | Compone varias piezas a la vez en segundo plano y las comprime |
+| `app/archivo.js` | Convierte sesiones en archivos JSON, los revisa al abrirlos y empareja sus canciones con la biblioteca |
 | `app/almacen.js` | Guarda la biblioteca y la última sesión compuesta en el navegador |
 | `app/ejemplo.js` | Pistas sintéticas para probar la app sin música |
 
@@ -118,7 +133,7 @@ python3 -m http.server 8123 --directory app
 Después, abre <http://localhost:8123>. Las pruebas se ejecutan con Node:
 
 ```bash
-node app/pruebas.js && node app/pruebas-sesion.js && node app/pruebas-guion.js
+node app/pruebas.js && node app/pruebas-sesion.js && node app/pruebas-guion.js && node app/pruebas-archivo.js
 ```
 
 Cada subida a `main` pasa las pruebas y publica la carpeta `app/` en GitHub Pages.

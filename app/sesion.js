@@ -217,6 +217,11 @@ function generarSesion(biblioteca, op) {
         });
     }
 
+    return resumirSesion(op, canciones, t);
+}
+
+// Tramos seguidos, tiempo por zona y esfuerzo medio de unas canciones ya colocadas.
+function resumirSesion(op, canciones, t) {
     const plano = canciones.flatMap((c, i) => c.tramos.map(x => ({
         cancion: i, esfuerzo: x.esfuerzo, rpm: Math.round(cadencia(c) * c.tempo),
         t: c.t0 + (x.a - c.entrada) / c.tempo, dur: (x.b - x.a) / c.tempo
@@ -229,4 +234,4 @@ function generarSesion(biblioteca, op) {
     };
 }
 
-if (typeof module !== 'undefined') module.exports = { azarCon, generarSesion, resistencia, zona, indiceZona, ZONAS, TERRENOS, RETOQUE };
+if (typeof module !== 'undefined') module.exports = { azarCon, generarSesion, resumirSesion, resistencia, zona, indiceZona, ZONAS, TERRENOS, RETOQUE };
