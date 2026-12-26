@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PostPedal 2</title>
+<meta name="theme-color" content="#020617">
+<meta name="claude:search" content="Sesiones de ciclo indoor generadas con música propia. Se cargan canciones, se eligen duración, intensidad, recuperación y terreno, y la página ordena las canciones, marca cadencia, esfuerzo y resistencia, y las funde a compás. Pantalla oscura con una gran cifra de RPM y el perfil de la sesión por zonas de color.">
+<style>
+:root{color-scheme:dark;--bg:#020617;--sup:#0f172a;--sup2:#1e293b;--tinta:#f1f5f9;--gris:#94a3b8;--azul:#60a5fa;--z:#3b82f6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--tinta);font:16px/1.5 system-ui,"Noto Sans",sans-serif;overflow-x:clip}
+#preparar{max-width:860px;margin:auto;padding:18px 16px 56px}
+h1{font-size:22px;font-weight:900;letter-spacing:-.02em;margin:0 0 14px}
+h2{font-size:20px;font-weight:800;margin:0}
+p{margin:0 0 12px;max-width:66ch}
+.gris{color:var(--gris)}
+.aviso{color:#fbbf24}
+button,.boton{font:inherit;font-weight:700;color:var(--tinta);background:var(--sup2);border:0;border-radius:12px;min-height:44px;padding:8px 16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:disabled{opacity:.35;cursor:default}
+button[aria-pressed=true]{background:var(--azul);color:#04101f}
+.pri{background:#fff;color:#020617}
+:focus-visible,.boton:focus-within,.op:focus-within{outline:3px solid var(--azul);outline-offset:2px}
+input[type=file],.op input{position:absolute;opacity:0;width:1px;height:1px}
+.fila{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cabecera{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:34px 0 10px}
+canvas{display:block;width:100%}
+
+#vacio{background:var(--sup);border-radius:22px;padding:26px 20px}
+#vacio h2{margin-bottom:8px}
+
+.ajustes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px 24px}
+fieldset{border:0;margin:0;padding:0}
+legend{padding:0;margin-bottom:6px;font-weight:600;color:var(--gris)}
+.ops{display:flex;background:var(--sup);border-radius:12px;padding:4px;gap:4px}
+.op{position:relative;flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:40px;padding:4px 6px;border-radius:9px;font-weight:700;cursor:pointer;text-align:center}
+.op:has(:checked){background:var(--azul);color:#04101f}
+
+#previa canvas{height:150px;margin:20px 0 8px}
+#resumen{font-weight:600;margin-bottom:14px}
+#empezar{min-height:56px;padding:8px 32px;font-size:18px;border-radius:28px}
+ol{list-style:none;margin:0;padding:0}
+#orden{margin-top:18px}
+#orden li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:2px 12px;padding:9px 0;border-top:1px solid var(--sup2);align-items:baseline}
+#orden .t,.num{font-variant-numeric:tabular-nums}
+.corta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#orden b{font-weight:700}
+#orden .rpm{font-weight:800}
+#orden .paso{grid-column:2/-1;font-size:15px}
+
+#lista li{background:var(--sup);border-radius:16px;margin-bottom:8px;padding:6px 14px}
+.can{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:52px}
+.can label{display:contents;cursor:pointer}
+.can input{width:22px;height:22px;accent-color:var(--azul);margin:0}
+.can small{display:block;font-size:15px}
+.revisar{padding:4px 0 10px}
+.revisar .fila{margin-top:8px}
+#estado{min-height:24px;margin:10px 0 0;font-weight:600}
+
+#pedaleo{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;max-width:860px;margin:auto;padding:12px 16px 18px;text-align:center}
+#arriba{display:flex;justify-content:space-between;gap:16px;font-weight:700;font-size:18px}
+#arriba .corta{color:var(--gris)}
+#centro{flex:1;display:flex;flex-direction:column;justify-content:center;padding:6px 0}
+#rpm{font-size:clamp(120px,min(38vw,34vh),270px);font-weight:900;line-height:.92;letter-spacing:-.05em;font-variant-numeric:tabular-nums;color:var(--z);will-change:transform}
+#unidad{font-size:20px;font-weight:700;color:var(--gris)}
+#zona{font-size:clamp(26px,7vw,40px);font-weight:900;line-height:1.15;margin-top:8px}
+#resis{font-size:20px;font-weight:600;text-wrap:balance}
+#barra{height:12px;border-radius:6px;background:var(--sup2);overflow:hidden;margin:14px 0 6px}
+#barra i{display:block;height:100%;width:100%;background:var(--z);transform-origin:left}
+#queda{display:flex;justify-content:space-between;gap:12px;font-size:18px;font-weight:700;text-align:left}
+#queda span:last-child{text-align:right}
+#pedaleo canvas{height:84px;margin:14px 0}
+#mandos{justify-content:center}
+#pausa{min-width:120px;min-height:60px;font-size:18px;border-radius:30px}
+#mandos button{min-height:60px}
+#mandos button:not(.pri){padding:8px 12px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){#rpm{transform:none!important}}
+@media(orientation:landscape) and (max-height:520px){#pedaleo{padding:8px 16px}#centro{display:grid;grid-template-columns:1fr 1fr;align-items:center;column-gap:20px}#rpm{font-size:min(52vh,30vw)}#cifra{grid-row:1/3}#pedaleo canvas{height:48px;margin:8px 0}#mandos button,#pausa{min-height:46px}}
+</style>
+</head>
+<body>
+<main id="preparar">
+  <h1>PostPedal 2</h1>
+  <section id="vacio" hidden>
+    <h2>Pedalea con tu música</h2>
+    <p>Elige canciones de este dispositivo y PostPedal montará la sesión con ellas. Unas 10 dan para 45 minutos. Admite FLAC, M4A, MP3, OGG y WAV, y nada se sube a internet.</p>
+    <div class="fila">
+      <label class="boton pri">Elegir canciones<input type="file" id="archivos" accept="audio/*,.mp3,.flac,.m4a,.ogg,.opus,.wav" multiple></label>
+      <button id="ejemplo">Probar con pistas de ejemplo</button>
+    </div>
+  </section>
+
+  <section id="sesion" hidden>
+    <div class="ajustes" id="ajustes"></div>
+    <div id="previa">
+      <canvas id="plan" role="img"></canvas>
+      <p id="resumen"></p>
+      <div class="fila">
+        <button id="empezar" class="pri">A pedalear</button>
+        <button id="otra">Otra mezcla</button>
+      </div>
+      <ol id="orden"></ol>
+    </div>
+  </section>
+  <p id="estado" aria-live="polite"></p>
+
+  <section id="musica" hidden>
+    <div class="cabecera">
+      <h2>Tu música</h2>
+      <label class="boton">Añadir canciones<input type="file" id="mas" accept="audio/*,.mp3,.flac,.m4a,.ogg,.opus,.wav" multiple></label>
+    </div>
+    <p class="gris" id="guardado"></p>
+    <ol id="lista"></ol>
+  </section>
+</main>
+
+<main id="pedaleo" hidden>
+  <div id="arriba"><span id="cancion" class="corta"></span><span id="total" class="num"></span></div>
+  <div id="centro">
+    <div id="cifra"><div id="rpm">--</div><div id="unidad">RPM</div></div>
+    <div><div id="zona"></div><div id="resis"></div></div>
+    <div>
+      <div id="barra"><i></i></div>
+      <div id="queda"><span id="resta" class="num"></span><span id="luego"></span></div>
+    </div>
+  </div>
+  <canvas id="marcha" role="img" aria-label="Perfil de la sesión y punto en el que estás"></canvas>
+  <div class="fila" id="mandos">
+    <button id="pausa" class="pri">Pausa</button>
+    <button id="salta" aria-label="Siguiente canción">Siguiente</button>
+    <button id="fin">Terminar</button>
+  </div>
+</main>
+<script src="analisis.js"></script>
+<script src="alac.js"></script>
+<script src="mezclador.js"></script>
+<script src="sesion.js"></script>
+<script src="almacen.js"></script>
+<script src="ejemplo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

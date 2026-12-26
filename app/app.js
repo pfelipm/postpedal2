@@ -1,0 +1,436 @@
+{
+    const $ = id => document.getElementById(id);
+    const mmss = s => { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+    const num = (v, d = 1) => v.toFixed(d).replace('.', ',');
+    const SR = 11025;
+    const mz = new Mezclador();
+
+    let biblioteca = [];      // canciones analizadas
+    let sesion = null;        // sesión propuesta o en marcha
+    let pedaleando = false;
+    let cargando = 0;
+    let revisada = null;      // id de la canción cuyo pulso se está revisando
+    let guarda = true;
+
+    const el = (tag, props = {}, ...hijos) => {
+        const { attrs, ...resto } = props;
+        const e = Object.assign(document.createElement(tag), resto);
+        for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
+        e.append(...hijos);
+        return e;
+    };
+
+    // --- Análisis y lectura de ALAC en segundo plano ---
+
+    const trabajador = new Worker(URL.createObjectURL(new Blob([
+        crearAnalizador.toString(), ';', crearLectorAlac.toString(),
+        `;const A = { ...crearAnalizador(), ...crearLectorAlac() };
+        onmessage = ({ data: { id, op, args } }) => {
+            try { const r = A[op](...args); postMessage({ id, r }, r instanceof ArrayBuffer ? [r] : []); }
+            catch (e) { postMessage({ id, error: String(e) }); }
+        };`
+    ], { type: 'text/javascript' })));
+    const pendientes = new Map();
+    let ultimoId = 0;
+    trabajador.onmessage = ({ data: { id, r, error } }) => {
+        const p = pendientes.get(id);
+        pendientes.delete(id);
+        error ? p.no(new Error(error)) : p.si(r);
+    };
+    const pedir = (op, args, transferir = []) => new Promise((si, no) => {
+        pendientes.set(++ultimoId, { si, no });
+        trabajador.postMessage({ id: ultimoId, op, args }, transferir);
+    });
+    const alacAWav = async archivo => { const b = await archivo.arrayBuffer(); return pedir('aWav', [b], [b]); };
+
+    // --- Biblioteca ---
+
+    async function analizar(archivo) {
+        // Descodificar ya a baja frecuencia evita ocupar 100 MB por canción.
+        const oc = new OfflineAudioContext(1, 1, SR);
+        let buf, alac = false;
+        try { buf = await oc.decodeAudioData(await archivo.arrayBuffer()); }
+        catch (e) {
+            const wav = /\.(m4a|mp4|m4b)$/i.test(archivo.name) && await alacAWav(archivo);
+            if (!wav) throw e;
+            buf = await oc.decodeAudioData(wav);
+            alac = true;
+        }
+        if (buf.duration < 40) throw new Error('corta');
+        const mono = new Float32Array(buf.length);
+        for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+            const d = buf.getChannelData(ch);
+            for (let i = 0; i < d.length; i++) mono[i] += d[i] / buf.numberOfChannels;
+        }
+        const dur = buf.duration;
+        const r = await pedir('analizar', [mono, SR], [mono.buffer]);
+        return { ...r, dur, alac, tempo: 1, ganancia: limitar(10 ** ((-15 - r.energia.nivel) / 20), 0.25, 1.6) };
+    }
+
+    async function anadir(archivos, ejemplo = false) {
+        const fallos = [];
+        // Las pistas de ejemplo desaparecen en cuanto llega música de verdad.
+        if (!ejemplo) biblioteca = biblioteca.filter(c => !c.ejemplo);
+        let hechas = 0;
+        for (const f of archivos) {
+            const id = `${f.name}|${f.size}`;
+            hechas++;
+            if (biblioteca.some(c => c.id === id)) continue;
+            cargando++;
+            decir(`Analizando ${hechas} de ${archivos.length}: ${f.name}`);
+            pintar();
+            try {
+                const c = {
+                    id, archivo: f, usar: true, corregida: false, ejemplo,
+                    nombre: f.name.replace(/\.[^.]+$/, '').replace(/^(\d-)?[0-3]\d[ ._-]+(?=\S)/, ''),
+                    ...await analizar(f)
+                };
+                biblioteca.push(c);
+                await guardar(c);
+            } catch (e) { fallos.push(`${f.name}: ${e.message === 'corta' ? 'dura menos de 40 segundos.' : 'este navegador no puede leerla.'}`); }
+            cargando--;
+        }
+        decir(fallos.join(' '));
+        proponer();
+    }
+
+    async function guardar(c) {
+        if (!guarda || c.ejemplo) return;
+        const { url, ...datos } = c;
+        try { await almacen.guardar(datos); } catch { guarda = false; }
+    }
+
+    const dudosa = c => !pulsoFirme(c);
+    function decir(t) { $('estado').textContent = t; }
+
+    // Las canciones se preparan de una en una: tener todos los ALAC abiertos llenaría la memoria.
+    async function asegurar(i, lista = mz.lista) {
+        const c = lista[i];
+        if (!c || c.url) return;
+        c.preparando ??= (async () => {
+            const wav = c.alac && await alacAWav(c.archivo);
+            c.url = URL.createObjectURL(wav ? new Blob([wav], { type: 'audio/wav' }) : c.archivo);
+        })().finally(() => { c.preparando = null; });
+        await c.preparando;
+    }
+    function soltar(c) { if (c && c.url) { URL.revokeObjectURL(c.url); c.url = null; } }
+
+    // --- Ajustes ---
+
+    const GRUPOS = [
+        ['minutos', 'Duración', [[20, '20 min'], [30, '30 min'], [45, '45 min'], [60, '60 min']]],
+        ['intensidad', 'Intensidad', [[1, 'Suave'], [2.5, 'Media'], [4, 'Dura'], [5, 'Brutal']]],
+        ['recuperacion', 'Recuperación entre esfuerzos', [[0, 'Poca'], [1, 'Normal'], [2, 'Mucha']]],
+        ['terreno', 'Terreno', [['llano', 'Llano'], ['mixto', 'Mixto'], ['escalada', 'Escalada']]]
+    ];
+    const op = { minutos: 30, intensidad: 2.5, recuperacion: 1, terreno: 'mixto', semilla: 1, pedaladas: 8, evitar: [] };
+    try {
+        const previos = JSON.parse(localStorage.getItem('postpedal2') || '{}');
+        for (const [k, , vs] of GRUPOS) if (vs.some(v => v[0] === previos[k])) op[k] = previos[k];
+    } catch { /* Sin almacenamiento: se usan los ajustes de partida. */ }
+
+    for (const [k, titulo, valores] of GRUPOS) {
+        $('ajustes').append(el('fieldset', {}, el('legend', { textContent: titulo }), el('div', { className: 'ops' },
+            ...valores.map(([v, texto]) => el('label', { className: 'op' },
+                el('input', {
+                    type: 'radio', name: k, checked: op[k] === v,
+                    onchange: () => {
+                        op[k] = v;
+                        op.evitar = [];
+                        try { localStorage.setItem('postpedal2', JSON.stringify(op)); } catch { /* no pasa nada */ }
+                        proponer();
+                    }
+                }), texto)))));
+    }
+
+    // --- Propuesta de sesión ---
+
+    let anticipo;
+    function proponer() {
+        if (pedaleando) return;
+        const usables = biblioteca.filter(c => c.usar);
+        if (sesion) sesion.canciones.forEach(soltar);
+        sesion = generarSesion(usables, op);
+        if (sesion) sesion.canciones.forEach(c => { c.url = null; c.preparando = null; });
+        // La primera canción se deja lista para que el arranque sea inmediato.
+        clearTimeout(anticipo);
+        const s = sesion;
+        anticipo = setTimeout(() => { if (s && s === sesion) asegurar(0, s.canciones).catch(() => { }); }, 700);
+        pintar();
+    }
+
+    function lienzo(cv) {
+        const r = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+        if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
+        const g = cv.getContext('2d');
+        g.setTransform(r, 0, 0, r, 0, 0);
+        g.clearRect(0, 0, w, h);
+        return [g, w, h];
+    }
+
+    function dibujar(cv, s, t = null) {
+        const [g, w, h] = lienzo(cv);
+        if (!w || !s) return;
+        const pie = 6;
+        for (const p of s.tramos) {
+            const x = p.t / s.dur * w, an = p.dur / s.dur * w, al = limitar((p.esfuerzo - 25) / 72, 0.06, 1) * (h - pie - 4);
+            g.fillStyle = zona(p.esfuerzo).color;
+            g.globalAlpha = t !== null && t > p.t + p.dur ? 0.35 : 1;
+            g.beginPath();
+            g.roundRect(x + 0.75, h - pie - al, Math.max(1, an - 1.5), al, 3);
+            g.fill();
+        }
+        // La línea inferior separa las canciones.
+        g.globalAlpha = 1;
+        g.fillStyle = '#475569';
+        s.canciones.forEach((c, i) => {
+            const fin = s.canciones[i + 1]?.t0 ?? s.dur;
+            g.fillRect(c.t0 / s.dur * w + 1, h - 3, (fin - c.t0) / s.dur * w - 2, 3);
+        });
+        if (t !== null) { g.fillStyle = '#fff'; g.fillRect(limitar(t / s.dur * w - 1.5, 0, w - 3), 0, 3, h); }
+    }
+
+    function textoPaso(a, b) {
+        const p = planTransicion(a, b);
+        return p.casa ? 'Funde a compás con la siguiente' : 'Fundido simple con la siguiente';
+    }
+
+    function pintarSesion() {
+        const s = sesion, n = biblioteca.filter(c => c.usar).length;
+        $('previa').hidden = false;
+        $('empezar').disabled = $('otra').disabled = !s || !!cargando;
+        $('orden').replaceChildren();
+        if (!s) {
+            $('resumen').textContent = cargando ? '' : 'Marca alguna canción para montar la sesión.';
+            lienzo($('plan'));
+            return;
+        }
+        const duro = s.zonas[3] + s.zonas[4];
+        let t = `${mmss(s.dur)} con ${s.canciones.length} ${s.canciones.length === 1 ? 'canción' : 'canciones'}. Esfuerzo medio del ${s.media} %, ${duro >= 30 ? `con ${mmss(duro)} en zonas 4 y 5` : 'sin pasar de zona 3'}.`;
+        if (s.falta > 30) {
+            const media = biblioteca.reduce((a, c) => a + c.dur, 0) / biblioteca.length;
+            const f = Math.ceil(s.falta / media);
+            t += ` Para llegar a ${op.minutos} minutos ${f === 1 ? 'falta 1 canción' : `faltan unas ${f} canciones`}.`;
+        }
+        $('resumen').textContent = t;
+        $('otra').disabled ||= n < 3;
+        $('plan').setAttribute('aria-label', 'Perfil de la sesión: ' + t);
+        dibujar($('plan'), s);
+        s.canciones.forEach((c, i) => {
+            const dif = Math.round((c.tempo - 1) * 100), sig = s.canciones[i + 1];
+            $('orden').append(el('li', {},
+                el('span', { className: 'gris t', textContent: mmss(c.t0) }),
+                el('b', { className: 'corta', textContent: c.nombre, title: c.nombre }),
+                el('span', { className: 'rpm num', textContent: `${Math.round(cadencia(c) * c.tempo)} RPM` }),
+                el('span', { className: 'gris paso', textContent: [dif ? `Tempo ${dif > 0 ? '+' : '−'}${Math.abs(dif)} %` : '', sig ? textoPaso(c, sig) : 'Vuelta a la calma'].filter(Boolean).join('. ') })));
+        });
+    }
+
+    function pintarLista() {
+        $('guardado').textContent = biblioteca.some(c => c.ejemplo) ? 'Son pistas sintéticas. Desaparecerán cuando añadas tu música.' + (guarda ? '' : ' Este navegador no permite guardarla: tendrás que cargarla cada vez.') : guarda
+            ? 'Se guarda en este navegador, así que no tendrás que volver a cargarla.'
+            : 'Este navegador no permite guardar la música: tendrás que cargarla cada vez.';
+        $('lista').replaceChildren(...biblioteca.map(c => {
+            const caja = el('input', { type: 'checkbox', checked: c.usar, onchange: () => { c.usar = caja.checked; guardar(c); proponer(); } });
+            const abierta = revisada === c.id;
+            const li = el('li', {}, el('div', { className: 'can' },
+                el('label', {}, caja, el('span', { className: 'corta' }, c.nombre,
+                    el('small', {
+                        className: 'corta ' + (dudosa(c) ? 'aviso' : 'gris'),
+                        textContent: `${mmss(c.dur)}, ${Math.round(cadencia(c))} RPM (${num(c.bpm)} BPM)${dudosa(c) ? ', pulso irregular' : ''}`
+                    }))),
+                el('button', { textContent: abierta ? 'Cerrar' : 'Revisar', attrs: { 'aria-expanded': abierta, 'aria-label': `${abierta ? 'Cerrar' : 'Revisar'} ${c.nombre}` }, onclick: () => revisar(abierta ? null : c) })));
+            if (abierta) li.append(el('div', { className: 'revisar' },
+                el('div', { className: 'gris', textContent: 'Suena con un clic en cada golpe. Si no cuadra, toca «Marcar pulso» al ritmo de la música, 6 veces o más.' }),
+                el('div', { className: 'fila' },
+                    el('button', { textContent: 'Marcar pulso', onclick: e => marcar(c, e.target) }),
+                    el('button', { textContent: 'Mover ½ golpe', onclick: () => { c.golpes = c.golpes.slice(1).map((g, k) => (g + c.golpes[k]) / 2); c.corregida = true; mz.ultimoClic = null; guardar(c); proponer(); } }),
+                    el('button', { textContent: 'Avanzar 30 s', onclick: () => mz.irA(mz.plato.el.currentTime + 30) }),
+                    el('button', { textContent: 'Quitar de la lista', onclick: () => quitar(c) }))));
+            return li;
+        }));
+    }
+
+    function pintar() {
+        const hay = biblioteca.length > 0;
+        $('vacio').hidden = hay || !!cargando;
+        $('sesion').hidden = $('musica').hidden = !hay;
+        if (hay) { pintarSesion(); pintarLista(); }
+    }
+
+    // --- Revisar el pulso de una canción ---
+
+    async function revisar(c) {
+        clearTimeout(espera);
+        toques = [];
+        mz.parar();
+        biblioteca.forEach(soltar);
+        mz.clic = !!c;
+        revisada = c ? c.id : null;
+        pintarLista();
+        if (!c) return;
+        mz.preparar();
+        mz.ctx.resume();
+        mz.lista = [c];
+        await asegurar(0);
+        if (revisada === c.id) mz.tocar(0, c.energia.inicio + 15);
+    }
+    async function quitar(c) {
+        await revisar(null);
+        biblioteca = biblioteca.filter(x => x !== c);
+        almacen.borrar(c.id).catch(() => { });
+        proponer();
+    }
+
+    let toques = [], espera;
+    function marcar(c, boton) {
+        // Se mide en tiempo de canción, no de reloj.
+        toques.push(mz.plato.el.currentTime);
+        boton.textContent = `Sigue… ${toques.length}`;
+        clearTimeout(espera);
+        espera = setTimeout(async () => {
+            const d = toques.slice(1).map((t, k) => t - toques[k]).sort((a, b) => a - b), n = toques.length;
+            toques = [];
+            boton.textContent = 'Marcar pulso';
+            if (n < 6) { boton.textContent = 'Marcar pulso (mínimo 6)'; return; }
+            Object.assign(c, await pedir('pulso', [c.env, c.fps, c.sr, limitar(60 / d[d.length >> 1], 45, 220)]), { corregida: true });
+            mz.ultimoClic = null;
+            guardar(c);
+            proponer();
+        }, 1800);
+    }
+
+    // --- Pedaleo ---
+
+    async function empezar() {
+        if (revisada) { mz.parar(); revisada = null; }
+        clearTimeout(anticipo);
+        // Preparar el audio dentro del propio toque: los móviles lo exigen.
+        mz.preparar();
+        mz.ctx.resume();
+        mz.clic = false;
+        mz.pedaladas = op.pedaladas;
+        pedaleando = true;
+        // Una copia: saltar canción cambia la salida y no debe alterar la propuesta.
+        mz.lista = sesion.canciones.map(c => ({ ...c }));
+        $('preparar').hidden = true;
+        $('pedaleo').hidden = false;
+        $('cancion').textContent = 'Preparando…';
+        scrollTo(0, 0);
+        try {
+            await asegurar(0);
+            await mz.tocar(0);
+        } catch { terminar(); decir('No se ha podido iniciar la música. Toca otra vez «A pedalear».'); }
+    }
+
+    function terminar() {
+        pedaleando = false;
+        mz.parar();
+        mz.lista.forEach(soltar);
+        mz.lista = [];
+        $('pedaleo').hidden = true;
+        $('preparar').hidden = false;
+        soltarPantalla();
+        proponer();
+    }
+
+    mz.alAcabar = () => { if (pedaleando) { terminar(); decir('Sesión terminada. ¡Buen trabajo!'); } };
+
+    function situacion() {
+        const v = mz.visible, c = v.cancion;
+        let k = c.tramos.findIndex(x => v.t < x.b);
+        if (k < 0) k = c.tramos.length - 1;
+        const x = c.tramos[k], sig = c.tramos[k + 1], otra = mz.lista[v.indice + 1];
+        // Si se ha pulsado «Siguiente canción», la salida llega antes que el final del tramo.
+        const fin = Math.min(x.b, c.salida), corte = !sig || fin < x.b;
+        return {
+            c, x, rpm: Math.round(cadencia(c) * v.v), t: c.t0 + limitar(v.t - c.entrada, 0, c.salida - c.entrada) / c.tempo,
+            resta: Math.max(0, (fin - v.t) / v.v), parte: limitar((fin - v.t) / Math.max(1, fin - x.a), 0, 1),
+            luego: corte ? otra && { e: otra.tramos[0].esfuerzo, rpm: Math.round(cadencia(otra) * otra.tempo) } : { e: sig.esfuerzo, rpm: Math.round(cadencia(c) * c.tempo) }
+        };
+    }
+
+    function pintarPedaleo() {
+        if (!pedaleando || !mz.actual) return;
+        const s = situacion(), z = zona(s.x.esfuerzo), r = resistencia(s.x.esfuerzo, s.rpm);
+        document.documentElement.style.setProperty('--z', z.color);
+        $('cancion').textContent = s.c.nombre;
+        $('total').textContent = `Quedan ${mmss(sesion.dur - s.t)}`;
+        $('rpm').textContent = s.rpm;
+        $('zona').textContent = `${z.nombre}, ${z.texto.toLowerCase().replace('vo₂', 'VO₂')}`;
+        $('resis').textContent = `Esfuerzo ${s.x.esfuerzo} %, resistencia ${r.texto.toLowerCase()}`;
+        $('resta').textContent = mmss(s.resta);
+        $('barra').firstElementChild.style.transform = `scaleX(${s.parte})`;
+        $('luego').textContent = s.luego ? `Luego ${zona(s.luego.e).nombre.toLowerCase()} a ${s.luego.rpm} RPM` : 'Y a estirar';
+        $('pausa').textContent = mz.sonando ? 'Pausa' : 'Seguir';
+        $('salta').disabled = !mz.siguiente || !!mz.trans || !mz.sonando;
+        dibujar($('marcha'), sesion, s.t);
+    }
+
+    const quieto = matchMedia('(prefers-reduced-motion:reduce)');
+    let cuadro = 0;
+    function animar() {
+        requestAnimationFrame(animar);
+        if (!pedaleando || !mz.sonando || !mz.actual) return;
+        if (++cuadro % 10 === 0) pintarPedaleo();
+        if (quieto.matches) return;
+        // La cifra late una vez por pedalada.
+        const { cancion, t } = mz.visible;
+        const f = fase(cancion.golpes, t) * factorCadencia(cancion.bpm);
+        $('rpm').style.transform = `scale(${1 + 0.05 * (1 - (f - Math.floor(f))) ** 4})`;
+    }
+
+    // --- Pantalla encendida y controles del sistema ---
+
+    let bloqueo = null;
+    async function mantenerPantalla() {
+        try {
+            if (pedaleando && !bloqueo) { bloqueo = await navigator.wakeLock.request('screen'); bloqueo.onrelease = () => { bloqueo = null; }; }
+        } catch { /* No disponible en este navegador. */ }
+    }
+    function soltarPantalla() { if (bloqueo) bloqueo.release().catch(() => { }); }
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) mantenerPantalla(); });
+
+    mz.alCambiar = () => {
+        if (!pedaleando) return;
+        // Se prepara la canción siguiente y se libera la que ya no hace falta.
+        if (mz.indice >= 0) {
+            asegurar(mz.indice + 1).then(pintarPedaleo).catch(() => { mz.lista.splice(mz.indice + 1, 1); });
+            soltar(mz.lista[mz.indice - 1]);
+        }
+        pintarPedaleo();
+        mantenerPantalla();
+        if ('mediaSession' in navigator && mz.actual) {
+            navigator.mediaSession.metadata = new MediaMetadata({ title: mz.actual.nombre, artist: 'PostPedal 2' });
+            navigator.mediaSession.playbackState = mz.sonando ? 'playing' : 'paused';
+        }
+    };
+    if ('mediaSession' in navigator) {
+        for (const a of ['play', 'pause']) navigator.mediaSession.setActionHandler(a, () => mz.alternar());
+        navigator.mediaSession.setActionHandler('nexttrack', () => { if (pedaleando) mz.saltar(); });
+    }
+
+    // --- Controles ---
+
+    for (const id of ['archivos', 'mas']) $(id).onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) anadir(f); };
+    $('ejemplo').onclick = async () => {
+        $('ejemplo').disabled = true;
+        decir('Creando pistas de ejemplo…');
+        await new Promise(r => setTimeout(r, 50));
+        await anadir(pistasEjemplo(), true);
+        $('ejemplo').disabled = false;
+    };
+    $('otra').onclick = () => { op.semilla++; op.evitar = [sesion.canciones.map(c => c.nombre), ...op.evitar].slice(0, 8); proponer(); };
+    $('empezar').onclick = empezar;
+    $('pausa').onclick = () => mz.alternar();
+    $('salta').onclick = () => { mz.saltar(); pintarPedaleo(); };
+    $('fin').onclick = terminar;
+    addEventListener('resize', () => { if (pedaleando) pintarPedaleo(); else if (sesion) dibujar($('plan'), sesion); });
+
+    (async () => {
+        try { biblioteca = await almacen.leer(); } catch { guarda = false; }
+        proponer();
+        animar();
+    })();
+    window.__pp = { mz, get sesion() { return sesion; }, get biblioteca() { return biblioteca; }, anadir, situacion };   // para las comprobaciones desde la consola
+}

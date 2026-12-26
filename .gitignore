@@ -1,0 +1,10 @@
+# Canciones comerciales para pruebas locales: nunca se suben
+pistas/
+# Audio generado (sale de app/compositor.js)
+pieza-de-prueba/
+*.wav
+*.mp3
+*.flac
+*.m4a
+# Configuración local
+.claude/
