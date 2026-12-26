@@ -5,16 +5,55 @@
 
 if (typeof module !== 'undefined') Object.assign(globalThis, require('./mezclador.js'), require('./sesion.js'), require('./compositor.js'));
 
-const TITULOS = [
-    'Todas las farolas apagadas a la vez', 'El último tren no paraba aquí', 'Mapa de una ciudad sin cuestas', 'Nadie ha visto el final del túnel',
-    'Los satélites también se cansan', 'Aprendimos a respirar bajo la lluvia', 'Una antena apuntando a ninguna parte', 'El invierno que no quiso irse',
-    'Siete segundos antes del trueno', 'Carta a los que siguen pedaleando', 'La luz tardó años en llegar', 'Donde termina la cobertura',
-    'Cenizas de un verano eléctrico', 'El faro sigue encendido', 'Pequeña historia del vértigo', 'Volveremos cuando amanezca',
-    'Ruido blanco sobre la meseta', 'Las grúas soñaban con el mar', 'Órbita baja, corazón alto', 'Instrucciones para no rendirse',
-    'La montaña no sabe tu nombre', 'Un cometa en la plaza del pueblo', 'Desmontando el silencio', 'Nos quedamos sin asfalto',
-    'El eco llegó antes que la voz', 'Todo lo que cabe en una cuesta', 'Señales de humo para Marte', 'La batería murió cantando',
-    'Después del último repecho', 'Kilómetro cero, otra vez', 'Las nubes venían de frente', 'Gravedad, vieja amiga'
-];
+// Títulos escritos a mano, según el momento de la sesión: empezar, trabajar, el gran final y volver a la calma.
+const TITULOS = {
+    calentar: [
+        'Kilómetro cero, otra vez', 'Todas las farolas apagadas a la vez', 'Mapa de una ciudad sin cuestas', 'Pequeña historia del vértigo',
+        'Carta a los que siguen pedaleando', 'Café solo en una estación vacía', 'Primeras luces sobre el polígono', 'Alguien dejó el motor en marcha',
+        'Estiramientos para un gigante dormido', 'El despertador sonó en otro planeta', 'Nadie madruga en la Luna', 'Manual de arranque en frío',
+        'La carretera todavía bosteza', 'Antes de que el día se dé cuenta', 'Cordones atados a la tercera', 'Un semáforo en ámbar para siempre',
+        'Las persianas suben despacio', 'Prólogo para dos pedales', 'Buenos días, meseta', 'Pan recién hecho a diez kilómetros', 'Salimos cuando aún era ayer',
+        'El gato no quiso venir', 'Escarcha en el manillar', 'Todo empieza con un zumbido'
+    ],
+    trabajo: [
+        'Aprendimos a respirar bajo la lluvia', 'Una antena apuntando a ninguna parte', 'El invierno que no quiso irse', 'Donde termina la cobertura',
+        'Ruido blanco sobre la meseta', 'Las grúas soñaban con el mar', 'Un cometa en la plaza del pueblo', 'Desmontando el silencio', 'Nos quedamos sin asfalto',
+        'El eco llegó antes que la voz', 'Todo lo que cabe en una cuesta', 'Señales de humo para Marte', 'La batería murió cantando', 'Las nubes venían de frente',
+        'Geometría de una tormenta', 'Los ascensores no llegan tan alto', 'Plano inclinado con fantasmas', 'Teoría general del barro', 'Una ballena cruza la autovía',
+        'El viento pidió la revancha', 'Catedrales de hormigón y luz', 'Radio pirata desde el fondo del mar', 'Hay osos en la planta de arriba',
+        'Cartografía de un calambre', 'Los relojes corren cuesta abajo', 'Perseguir trenes a la hora azul', 'Un oasis con vistas a la fábrica',
+        'La sombra llegó primero a meta', 'Estática en el canal de los sueños', 'Todos los perros del camino', 'Electricidad para un bosque', 'Nadie riega los desiertos',
+        'Los túneles también tienen ventanas', 'Cuaderno de bitácora sin barco', 'La vida secreta de los radios', 'Turbulencias en tierra firme',
+        'El gimnasio que aprendió a volar', 'Las señales mentían un poco', 'Pulso firme, manos de nieve', 'El día que callaron los altavoces',
+        'Villancicos para una etapa de potencia', 'Arqueología de un amplificador', 'Faros largos contra la niebla', 'El puente se acuerda de todos',
+        'Vendo paraguas en Saturno', 'Cien maneras de cruzar un río', 'Donde duermen los autobuses', 'La cuesta no era tan amable', 'Meteorología del corazón',
+        'Una grieta en el mediodía', 'Motores que hablan en sueños', 'Los pájaros conocen un atajo', 'Habitaciones con el techo de tormenta', 'Cables bajo la nieve',
+        'Inventario de cosas que brillan', 'El norte se ha movido', 'Quinta planta, sin barandilla', 'Cronómetro contra luna llena', 'Volcanes en hora punta',
+        'Las olas no piden permiso', 'Un piano cuesta abajo', 'Sudor, sal y satélites', 'La ciudad respira por las rejillas', 'Prohibido mirar atrás en los puertos',
+        'Dinosaurios en el arcén', 'Carretera secundaria a Júpiter', 'Se busca horizonte en buen estado', 'Los molinos ganaron aquella vez',
+        'Tres planetas y un plato pequeño', 'Manual de vuelo para piernas cansadas', 'Un gato duerme sobre el sintetizador', 'Partida guardada antes del jefe final',
+        'Niebla en el último nivel', 'Hemos perdido el mando de la Luna', 'Rascacielos hechos de lluvia', 'Tu sombra pedalea mejor que tú',
+        'El mapa terminaba en una mancha de café', 'Eclipse en la fila de atrás', 'Las farolas nos cuentan en voz baja', 'Ningún invierno es plano',
+        'La cordillera cabe en un bolsillo', 'Paisaje con antenas y caballos', 'Cadena suelta, cielo abierto', 'Los truenos llegan tarde a todo',
+        'Una brújula que señala hacia arriba', 'Aquel verano sin marchas', 'Submarinos en la piscina municipal', '¿Quién dejó encendida la tormenta?'
+    ],
+    epica: [
+        'Siete segundos antes del trueno', 'Instrucciones para no rendirse', 'Nadie ha visto el final del túnel', 'Órbita baja, corazón alto',
+        'La montaña no sabe tu nombre', 'Gravedad, vieja amiga', 'Y entonces se encendieron los Alpes', 'Las montañas también tiemblan', 'Un ejército de luciérnagas',
+        'Supernova en el garaje', 'Cantamos aunque no hubiera música', 'El puerto que no salía en los mapas', 'Nosotros contra el horizonte',
+        'Mil ventanas abiertas de golpe', 'Derribamos el invierno a pedaladas', 'La cima estaba más arriba', 'Trescientos vatios de esperanza',
+        'El cielo se partió en do menor', 'Gritarle al viento hasta que gire', 'Hasta que ardan los mapas', 'Todo el mar en una sola ola', 'La última curva era mentira',
+        'El día que rugió la meseta', 'Ni un paso atrás, ni un piñón menos'
+    ],
+    calma: [
+        'Volveremos cuando amanezca', 'El faro sigue encendido', 'Cenizas de un verano eléctrico', 'Los satélites también se cansan', 'Después del último repecho',
+        'La luz tardó años en llegar', 'El último tren no paraba aquí', 'Las toallas saben nuestro secreto', 'Dejar la bici contra el cielo',
+        'Nieve cayendo sobre un aparcamiento', 'Ya no queda nadie en la pista', 'Aquí se oye crecer la hierba', 'La marea devolvió las llaves',
+        'Un banco frente al mar en febrero', 'Despacio, que la noche es larga', 'Luces de un pueblo a lo lejos', 'El silencio después de los aplausos',
+        'Agua fría y buenas noticias', 'Siesta en la cara oculta de la Luna', 'Quedó una luz en la cocina', 'Bajar sin tocar los frenos',
+        'Todo lo que no dijimos en la cumbre', 'Ropa tendida en otra galaxia', 'Volver a casa por el camino largo'
+    ]
+};
 const PAPELES = { calentar: 'Calentamiento', rodar: 'Ritmo sostenido', series: 'Ataques con respiro', epica: 'Crescendo y ataque final', calma: 'Vuelta a la calma' };
 
 // Partes de cada papel: [tipo, compases, nivel de esfuerzo al empezar y al acabar (0-1)].
@@ -50,6 +89,16 @@ function recetaPieza(papel, pedal, op, azar) {
     return { papel, pedal, partes, arpegio: uno(4), bajo: uno(4), bateria: uno(2), solista: uno(2), intro: uno(2), semilla: 1 + uno(1e9) };
 }
 
+// Baraja los títulos de un tipo y da a cada semilla su propio puñado: al pedir otra mezcla
+// tras otra, ninguno se repite hasta haber pasado por casi todos.
+function repartirTitulos(tipo, cuantos, semilla) {
+    const v = [...TITULOS[tipo]], mano = tipo === 'trabajo' ? 11 : 1, vueltas = Math.floor(v.length / mano);
+    const azar = azarCon((Math.floor(semilla / vueltas) + 1) * 15485863 + v[0].length);
+    for (let i = 0; i < 8; i++) azar();
+    for (let i = v.length - 1; i > 0; i--) { const j = Math.floor(azar() * (i + 1)); [v[i], v[j]] = [v[j], v[i]]; }
+    return v.slice(semilla % vueltas * mano).slice(0, cuantos);
+}
+
 function generarSesionMusical(op, C) {
     const azar = azarCon(op.semilla * 104729 + op.minutos * 31 + 7);
     for (let i = 0; i < 8; i++) azar();
@@ -66,7 +115,9 @@ function generarSesionMusical(op, C) {
     }
     papeles.push('epica', 'calma');
 
-    const titulos = barajar(TITULOS), motivos = [];
+    const titulos = [...repartirTitulos('calentar', 1, op.semilla), ...repartirTitulos('trabajo', medias, op.semilla), ...repartirTitulos('epica', 1, op.semilla), ...repartirTitulos('calma', 1, op.semilla)];
+    for (let i = 0; i < 31; i++) azar();      // los títulos gastaban este azar: así cada semilla conserva su música
+    const motivos = [];
     while (motivos.length < papeles.length) { const m = barajar(C.MOTIVOS.map((_, i) => i)); if (m[0] === motivos[motivos.length - 1]) m.reverse(); motivos.push(...m); }
     let tono = Math.floor(azar() * 7) - 3, llano = azar() < 0.5;
     const recetas = papeles.map((papel, i) => {
@@ -76,7 +127,7 @@ function generarSesionMusical(op, C) {
         // Cambios de tonalidad entre vecinas, para que los fundidos no choquen.
         const saltos = [5, -5, 2, -2].filter(s => tono + s >= -3 && tono + s <= 4);
         if (i) tono += saltos[Math.floor(azar() * saltos.length)];
-        return { ...recetaPieza(papel, pedal, op, azar), nombre: titulos[i % titulos.length], motivo: motivos[i], tono };
+        return { ...recetaPieza(papel, pedal, op, azar), nombre: titulos[i], motivo: motivos[i], tono };
     });
     // Cada pieza se despide al tempo con el que entra la siguiente, si comparten terreno.
     recetas.forEach((r, i) => { const s = recetas[i + 1]; if (s && s.pedal === r.pedal) r.partes[r.partes.length - 1].bpm[1] = s.partes[0].bpm[0]; });

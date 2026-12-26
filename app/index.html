@@ -110,12 +110,18 @@ ol{list-style:none;margin:0;padding:0}
 #pie p{margin:0}
 #pie a,dialog a{color:var(--tinta)}
 #pie img{width:40px;height:40px;border-radius:50%;flex:none}
-dialog{width:min(680px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--sup2);border-radius:22px;background:var(--sup);color:var(--tinta);overscroll-behavior:contain}
+dialog{--ala:clamp(20px,6vw,84px);width:min(800px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:0;overflow:hidden;border:1px solid var(--sup2);border-radius:22px;background:var(--sup);color:var(--tinta)}
+#hoja{max-height:calc(100dvh - 26px);margin:0 var(--ala);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#334155 transparent}
+/* El ecualizador del banner, tumbado, enmarca el texto. */
+.ala{position:absolute;top:0;bottom:0;left:0;width:var(--ala);display:flex;flex-direction:column-reverse;gap:4px;padding:14px 0;pointer-events:none}
+.ala+#hoja+.ala{left:auto;right:0;transform:scaleX(-1)}
+.ala i{flex:1;width:calc(var(--l)*100%);background:var(--c);border-radius:0 5px 5px 0;transform-origin:left;animation:latir var(--d) ease-in-out var(--r) infinite alternate}
+@keyframes latir{0%{transform:scaleX(1)}35%{transform:scaleX(.62)}60%{transform:scaleX(.86)}to{transform:scaleX(.38)}}
 dialog::backdrop{background:rgb(2 6 23/.86)}
-#cierre{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 12px 10px 22px;background:var(--sup)}
+#cierre{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 14px 10px;background:var(--sup)}
 #cierre h2{font-size:22px;font-weight:900;line-height:1.2;text-wrap:balance}
 #cierre button{flex:none}
-#texto{padding:4px 22px 22px}
+#texto{padding:4px 14px 22px}
 #texto h3{font-size:17px;margin:22px 0 6px}
 #autor{display:flex;gap:16px;align-items:center;margin-top:24px;padding-top:20px;border-top:1px solid var(--sup2)}
 #autor img{width:88px;height:88px;border-radius:50%;flex:none}
@@ -141,7 +147,7 @@ html:has(dialog[open]){overflow:hidden}
 .v3d #arriba .corta,.v3d #unidad{color:#cbd5e1}
 [hidden]{display:none!important}
 @media(max-width:480px){#arriba{grid-template-columns:minmax(0,1fr) auto auto auto}#total .largo{position:absolute;clip-path:inset(50%)}#total .corto{display:inline}}
-@media(prefers-reduced-motion:reduce){#rpm{transform:none!important}}
+@media(prefers-reduced-motion:reduce){#rpm{transform:none!important}.ala i{animation:none}}
 @media(orientation:landscape) and (max-height:520px){#pedaleo{padding:8px 16px}#centro{display:grid;grid-template-columns:1fr 1fr;align-items:center;column-gap:20px}#rpm{font-size:min(52vh,30vw)}#cifra{grid-row:1/3}.v3d #centro{grid-template:1fr auto/auto minmax(0,1fr)}.v3d #rpm{font-size:min(30vh,18vw)}.v3d #cifra{grid-row:auto}.v3d #centro>div:last-child{grid-row:2}.v3d #pedaleo::before{height:120px}.v3d #pedaleo::after{height:150px}#pedaleo canvas{height:48px;margin:8px 0}#mandos button,#pausa{min-height:46px}}
 </style>
 </head>
@@ -213,7 +219,9 @@ html:has(dialog[open]){overflow:hidden}
   </div>
 </main>
 <dialog id="info" aria-labelledby="info-titulo">
-  <div id="cierre"><h2 id="info-titulo">El día que se calló la música</h2><button id="cerrar">Cerrar</button></div>
+  <div class="ala" aria-hidden="true"></div>
+  <div id="hoja">
+  <div id="cierre"><h2 id="info-titulo">El día que se calló la música</h2><button id="cerrar" autofocus>Cerrar</button></div>
   <div id="texto">
     <p>El 26 de diciembre de 2026, justo antes de empezar mi clase de ciclo, se rompió la etapa de potencia del gimnasio. Muchos nos quedamos pedaleando en silencio, salvo algún entusiasta que se arrancó con villancicos.</p>
     <p>Pensé en abrir <a href="https://github.com/pfelipm/postpedal" target="_blank" rel="noopener">PostPedal</a>, mi pequeña protesta anti-reggaeton, pero la música que generaba no motivaba nada. Esa misma tarde empezó PostPedal 2.</p>
@@ -240,6 +248,8 @@ html:has(dialog[open]){overflow:hidden}
       </div>
     </div>
   </div>
+  </div>
+  <div class="ala" aria-hidden="true"></div>
 </dialog>
 <script src="analisis.js"></script>
 <script src="alac.js"></script>

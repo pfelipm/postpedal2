@@ -573,7 +573,13 @@
         r.checked = r.value === fuente;
         r.onchange = async () => { if (revisada) await revisar(null); fuente = r.value; decir(''); recordar(); proponer(); };
     }
-    $('acerca').onclick = () => { $('info').showModal(); $('info').scrollTop = 0; };
+    $('acerca').onclick = () => { $('info').showModal(); $('hoja').scrollTop = 0; };
+    // Barras laterales: suben por las zonas de esfuerzo, de abajo arriba, cada una a su aire.
+    for (const ala of document.querySelectorAll('.ala')) for (let i = 0, n = 36; i < n; i++) {
+        const t = i / (n - 1), onda = 0.78 + 0.22 * Math.sin(i * 2.4) * Math.cos(i * 0.9), b = el('i');
+        b.style.cssText = `--l:${((0.34 + 0.6 * t) * onda).toFixed(2)};--c:${ZONAS[Math.min(4, Math.floor(t * 5))].color};--d:${(1.5 + (i * 7 % 5) * 0.22).toFixed(2)}s;--r:${(-(i * 5 % 13) * 0.31).toFixed(2)}s`;
+        ala.append(b);
+    }
     $('cerrar').onclick = () => $('info').close();
     $('info').onclick = e => { if (e.target === $('info')) $('info').close(); };   // toque fuera del cuadro
     for (const b of document.querySelectorAll('.pantalla')) {

@@ -54,7 +54,7 @@ Lo primero que pensé fue abrir [PostPedal](https://github.com/pfelipm/postpedal
 4. **El sonido.** Todo se sintetiza con fórmulas, incluida la guitarra, y se guarda comprimido en el dispositivo. Solo se conserva la última sesión.
 5. **La preescucha.** Cada pieza se puede oír en cuanto está compuesta. Empieza poco antes de su momento más intenso y una barra permite moverse por ella.
 
-Los títulos no los inventa la app: son 32, escritos de antemano por Claude al estilo del postrock, y se reparten al azar sin repetirse.
+Los títulos no los inventa la app: son 160, escritos de antemano por Claude al estilo del postrock. Hay grupos distintos para empezar, trabajar, el gran final y la vuelta a la calma, y «Otra mezcla» tarda varias sesiones en repetir alguno.
 
 El estilo es electrónica con *crescendo* de postrock.
 
