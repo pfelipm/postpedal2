@@ -5,6 +5,7 @@
 const { generarSesionMusical } = require('./guion.js');
 const { crearCompositor } = require('./compositor.js');
 const { planTransicion } = require('./mezclador.js');
+const { trazarViaje, pedalada } = require('./viaje.js');
 const C = crearCompositor();
 
 let fallos = 0;
@@ -41,6 +42,12 @@ for (const minutos of [20, 30, 45, 60]) for (const intensidad of [1, 2.5, 4, 5])
         if (i < s.canciones.length - 1) mal(g.length > 8 && g.every((t, k) => !k || Math.abs(t - g[k - 1] - paso) < 1e-6), `la pieza ${i + 1} cambia de tempo al fundir ${id}`);
         mal(c.receta.partes.every(p => p.c % 4 === 0 && p.bpm.every(b => b > 80 && b < 140)), `partes raras ${id}`);
         if (i) { uniones++; const p = planTransicion(s.canciones[i - 1], c); casan += p.casa; if (terreno !== 'mixto') mal(p.dif < 0.001, `las piezas ${i} y ${i + 1} no enlazan a tempo ${id}`); }
+    });
+    // Viaje 3D: el aro que se cruza es del esfuerzo que toca y el camino no salta de una canción a otra.
+    const v = trazarViaje(s);
+    s.canciones.forEach((c, i) => {
+        for (const x of c.tramos) { const n = Math.floor(pedalada(v, c, i, (x.a + x.b) / 2)); mal(v.esfuerzo[n] === x.esfuerzo, `el aro ${n} es de ${v.esfuerzo[n]} y suena un tramo de ${x.esfuerzo} ${id}`); }
+        if (i) mal(Math.abs(pedalada(v, s.canciones[i - 1], i - 1, s.canciones[i - 1].salida) - v.inicio[i]) <= 0.5, `el camino salta al entrar la pieza ${i + 1} ${id}`);
     });
     mal(JSON.stringify(generarSesionMusical(op, C).canciones) === JSON.stringify(s.canciones), `la misma semilla da otra sesión ${id}`);
 }

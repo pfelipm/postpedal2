@@ -48,6 +48,19 @@ Lo primero que pensé fue abrir [PostPedal](https://github.com/pfelipm/postpedal
 
 El estilo es electrónica con *crescendo* de postrock.
 
+## El viaje 3D
+
+<img src="imagenes/viaje.jpg" alt="Cuatro momentos del viaje 3D: valle azul de recuperación, túnel amarillo, túnel rojo de ataque y salida del túnel naranja hacia el azul" width="100%">
+
+El botón **3D** de la pantalla de pedaleo convierte la sesión en un camino, heredero del túnel de PostPedal:
+
+- Cada aro que cruzas es una pedalada, al ritmo exacto de la música.
+- El color de cada aro es la zona que toca en ese punto, así que ves llegar los cambios.
+- Con esfuerzo es un túnel; al recuperar, se abre a un valle con estrellas.
+- Las paredes se encienden y se deforman con lo que suena.
+
+Está hecho con WebGL2, sin bibliotecas. Si el dispositivo va justo, baja la resolución antes que la fluidez.
+
 ## Por qué no Spotify ni YouTube
 
 Eran la primera idea. Se descartaron tras leer sus condiciones, en diciembre de 2026.
@@ -75,6 +88,7 @@ Por eso la música la aporta cada cual, o la compone la app.
 | `app/mezclador.js` | Reproductor de dos platos: ajusta el tempo y funde a compás |
 | `app/guion.js` | Convierte los ajustes en una sesión de piezas por componer |
 | `app/compositor.js` | Escribe la partitura de cada pieza y la sintetiza |
+| `app/viaje.js` | Dibuja el viaje 3D |
 | `app/taller.js` | Compone varias piezas a la vez en segundo plano y las comprime |
 | `app/almacen.js` | Guarda la biblioteca y la última sesión compuesta en el navegador |
 | `app/ejemplo.js` | Pistas sintéticas para probar la app sin música |

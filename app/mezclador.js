@@ -79,6 +79,11 @@ class Mezclador {
         this.salida.attack.value = 0.003;
         this.salida.release.value = 0.2;
         this.salida.connect(this.ctx.destination);
+        // Para el viaje 3D: qué suena en cada momento.
+        this.espectro = this.ctx.createAnalyser();
+        this.espectro.fftSize = 2048;
+        this.espectro.smoothingTimeConstant = 0.55;
+        this.salida.connect(this.espectro);
         this.platos = [0, 1].map(() => {
             const el = new Audio();
             el.preservesPitch = el.webkitPreservesPitch = el.mozPreservesPitch = true;

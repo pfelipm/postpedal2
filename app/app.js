@@ -14,6 +14,7 @@
     let revisada = null;      // id de la canción cuyo pulso se está revisando
     let guarda = true;
     let fuente = 'propia';    // o 'generada'
+    let viaje = null, traza = null, en3d = false, antes3d = 0;
     let obra = null;          // composición en curso: { taller, avance }
     const compositor = crearCompositor();
 
@@ -134,9 +135,10 @@
         for (const [k, , vs] of GRUPOS) if (vs.some(v => v[0] === previos[k])) op[k] = previos[k];
         if (previos.semilla > 0) op.semilla = previos.semilla;
         if (previos.fuente === 'generada') fuente = 'generada';
+        en3d = !!previos.en3d;
     } catch { /* Sin almacenamiento: se usan los ajustes de partida. */ }
 
-    function recordar() { try { localStorage.setItem('postpedal2', JSON.stringify({ ...op, evitar: [], fuente })); } catch { /* no pasa nada */ } }
+    function recordar() { try { localStorage.setItem('postpedal2', JSON.stringify({ ...op, evitar: [], fuente, en3d })); } catch { /* no pasa nada */ } }
 
     for (const [k, titulo, valores] of GRUPOS) {
         $('ajustes').append(el('fieldset', {}, el('legend', { textContent: titulo }), el('div', { className: 'ops' },
@@ -377,6 +379,8 @@
         mz.lista = sesion.canciones.map(c => ({ ...c, preparando: null }));
         $('preparar').hidden = true;
         $('pedaleo').hidden = false;
+        traza = trazarViaje(sesion);
+        poner3d(en3d);
         $('cancion').textContent = 'Preparando…';
         scrollTo(0, 0);
         try {
@@ -392,6 +396,7 @@
         mz.lista = [];
         sesion.canciones.forEach(c => { c.url = null; });
         $('pedaleo').hidden = true;
+        poner3d(false);
         $('preparar').hidden = false;
         soltarPantalla();
         proponer();
@@ -432,10 +437,31 @@
 
     const quieto = matchMedia('(prefers-reduced-motion:reduce)');
     let cuadro = 0;
-    function animar() {
+    // --- Viaje 3D ---
+
+    function poner3d(si) {
+        // Se crea la primera vez que hace falta; si el dispositivo no puede, el botón desaparece.
+        if (si && !viaje && !(viaje = crearViaje($('viaje')))) { $('ver3d').hidden = true; en3d = si = false; }
+        $('viaje').hidden = !si;
+        document.body.classList.toggle('v3d', si);
+        $('ver3d').setAttribute('aria-pressed', si);
+        if (viaje) viaje.olvidar();
+        if (si) scrollTo(0, 0);
+        if (si && !mz.sonando) viajar(performance.now());      // en pausa, una sola estampa
+    }
+    function viajar(ahora) {
+        // En pantallas muy rápidas basta con una imagen de cada dos.
+        if (!en3d || !viaje || !mz.actual || ahora - antes3d < 10) return;
+        const v = mz.visible, dt = (ahora - antes3d) / 1000, s = situacion();
+        antes3d = ahora;
+        viaje.pintar(traza, pedalada(traza, v.cancion, v.indice, v.t), s.rpm / 60, dt, mz.espectro);
+    }
+
+    function animar(ahora) {
         requestAnimationFrame(animar);
         if (!pedaleando || !mz.sonando || !mz.actual) return;
         if (++cuadro % 10 === 0) pintarPedaleo();
+        viajar(ahora);
         if (quieto.matches) return;
         // La cifra late una vez por pedalada.
         const { cancion, t } = mz.visible;
@@ -492,10 +518,11 @@
     $('acerca').onclick = () => { $('info').showModal(); $('info').scrollTop = 0; };
     $('cerrar').onclick = () => $('info').close();
     $('info').onclick = e => { if (e.target === $('info')) $('info').close(); };   // toque fuera del cuadro
+    $('ver3d').onclick = () => { en3d = !en3d; poner3d(en3d); recordar(); pintarPedaleo(); };
     $('pausa').onclick = () => mz.alternar();
     $('salta').onclick = () => { mz.saltar(); pintarPedaleo(); };
     $('fin').onclick = terminar;
-    addEventListener('resize', () => { if (pedaleando) pintarPedaleo(); else if (sesion) dibujar($('plan'), sesion); });
+    addEventListener('resize', () => { if (pedaleando) { pintarPedaleo(); if (!mz.sonando) viajar(performance.now()); } else if (sesion) dibujar($('plan'), sesion); });
 
     (async () => {
         // La pantalla no espera al almacén más de un segundo; si responde tarde, la música se suma entonces.
@@ -509,5 +536,5 @@
         animar();
         if (!aTiempo && await lectura && fuente === 'propia' && !pedaleando) proponer();
     })();
-    window.__pp = { mz, get sesion() { return sesion; }, get biblioteca() { return biblioteca; }, anadir, situacion };   // para las comprobaciones desde la consola
+    window.__pp = { mz, get viaje() { return viaje; }, get traza() { return traza; }, get sesion() { return sesion; }, get biblioteca() { return biblioteca; }, anadir, situacion };   // para las comprobaciones desde la consola
 }

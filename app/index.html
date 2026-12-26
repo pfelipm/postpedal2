@@ -77,7 +77,9 @@ ol{list-style:none;margin:0;padding:0}
 #estado{min-height:24px;margin:10px 0 0;font-weight:600}
 
 #pedaleo{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;max-width:860px;margin:auto;padding:12px 16px 18px;text-align:center}
-#arriba{display:flex;justify-content:space-between;gap:16px;font-weight:700;font-size:18px}
+#arriba{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;font-weight:700;font-size:18px}
+#arriba #cancion{text-align:left}
+#arriba #total{text-align:right}
 #arriba .corta{color:var(--gris)}
 #centro{flex:1;display:flex;flex-direction:column;justify-content:center;padding:6px 0}
 #rpm{font-size:clamp(120px,min(38vw,34vh),270px);font-weight:900;line-height:.92;letter-spacing:-.05em;font-variant-numeric:tabular-nums;color:var(--z);will-change:transform}
@@ -111,9 +113,24 @@ dialog::backdrop{background:rgb(2 6 23/.86)}
 #autor .enlaces{display:flex;flex-wrap:wrap;gap:4px 18px}
 #autor .enlaces a{padding:6px 0}
 html:has(dialog[open]){overflow:hidden}
+#viaje{position:fixed;inset:0;width:100%;height:100%}
+/* Con el viaje 3D, los datos se apartan del centro para dejar ver el camino. */
+.v3d #pedaleo{position:relative;text-shadow:0 1px 3px #020617,0 0 14px #020617}
+.v3d #pedaleo::before,.v3d #pedaleo::after{content:"";position:fixed;left:0;right:0;z-index:-1;pointer-events:none}
+.v3d #pedaleo::before{top:0;height:210px;background:linear-gradient(rgb(2 6 23/.88),rgb(2 6 23/.6) 60%,transparent)}
+.v3d #pedaleo::after{bottom:0;height:280px;background:linear-gradient(transparent,rgb(2 6 23/.72) 45%,rgb(2 6 23/.92))}
+.v3d #pedaleo{isolation:isolate}
+.v3d #centro{display:grid;grid-template:auto 1fr auto/auto minmax(0,1fr);column-gap:18px;align-items:start}
+.v3d #cifra{text-align:left}
+.v3d #rpm{font-size:clamp(76px,22vw,132px);transform-origin:left center}
+.v3d #zona{font-size:clamp(20px,5.4vw,32px);margin-top:10px}
+.v3d #centro>div:nth-child(2){text-align:right}
+.v3d #resis{font-size:17px}
+.v3d #centro>div:last-child{grid-column:1/-1;grid-row:3}
+.v3d #arriba .corta,.v3d #unidad{color:#cbd5e1}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){#rpm{transform:none!important}}
-@media(orientation:landscape) and (max-height:520px){#pedaleo{padding:8px 16px}#centro{display:grid;grid-template-columns:1fr 1fr;align-items:center;column-gap:20px}#rpm{font-size:min(52vh,30vw)}#cifra{grid-row:1/3}#pedaleo canvas{height:48px;margin:8px 0}#mandos button,#pausa{min-height:46px}}
+@media(orientation:landscape) and (max-height:520px){#pedaleo{padding:8px 16px}#centro{display:grid;grid-template-columns:1fr 1fr;align-items:center;column-gap:20px}#rpm{font-size:min(52vh,30vw)}#cifra{grid-row:1/3}.v3d #centro{grid-template:1fr auto/auto minmax(0,1fr)}.v3d #rpm{font-size:min(30vh,18vw)}.v3d #cifra{grid-row:auto}.v3d #centro>div:last-child{grid-row:2}.v3d #pedaleo::before{height:120px}.v3d #pedaleo::after{height:150px}#pedaleo canvas{height:48px;margin:8px 0}#mandos button,#pausa{min-height:46px}}
 </style>
 </head>
 <body>
@@ -165,8 +182,9 @@ html:has(dialog[open]){overflow:hidden}
   </footer>
 </main>
 
+<canvas id="viaje" hidden aria-hidden="true"></canvas>
 <main id="pedaleo" hidden>
-  <div id="arriba"><span id="cancion" class="corta"></span><span id="total" class="num"></span></div>
+  <div id="arriba"><span id="cancion" class="corta"></span><button id="ver3d" aria-pressed="false" aria-label="Viaje 3D">3D</button><span id="total" class="num"></span></div>
   <div id="centro">
     <div id="cifra"><div id="rpm">--</div><div id="unidad">RPM</div></div>
     <div><div id="zona"></div><div id="resis"></div></div>
@@ -192,7 +210,8 @@ html:has(dialog[open]){overflow:hidden}
     <h3>Música generada</h3>
     <p>Eliges el entrenamiento y la app compone la música: electrónica con <em>crescendo</em> de postrock. Todo sale de melodías escritas, reglas y síntesis, sin grabaciones ni IA generativa.</p>
     <h3>Mientras pedaleas</h3>
-    <p>La cifra grande es la cadencia, en pedaladas por minuto. Debajo tienes el esfuerzo, la resistencia y lo que viene después. Son orientativos: manda tu cuerpo.</p>
+    <p>La cifra grande es la cadencia, en pedaladas por minuto. También ves el esfuerzo, la resistencia y lo que viene después. Son orientativos: manda tu cuerpo.</p>
+    <p>El botón 3D convierte la sesión en un camino: cada aro que cruzas es una pedalada y su color, la zona que toca. Con esfuerzo es un túnel; al recuperar, se abre al cielo. Gasta más batería.</p>
     <h3>Si das clase</h3>
     <p>Puedes usarla en tus sesiones, también en un gimnasio. Es gratis, no pide cuenta y no sube nada a internet. Solo pido que se mantenga el crédito.</p>
     <div id="autor">
@@ -217,6 +236,7 @@ html:has(dialog[open]){overflow:hidden}
 <script src="taller.js"></script>
 <script src="almacen.js"></script>
 <script src="ejemplo.js"></script>
+<script src="viaje.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
