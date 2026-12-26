@@ -68,6 +68,8 @@ El botón **3D** de la pantalla de pedaleo convierte la sesión en un camino, he
 - El color de cada aro es la zona que toca en ese punto, así que ves llegar los cambios.
 - Con esfuerzo es un túnel; al recuperar, se abre a un valle con estrellas.
 - Las paredes se encienden y se deforman con lo que suena.
+- Cada sesión tiene su propio trazado, siempre el mismo para la misma sesión: curvas amplias al rodar, horquillas en las subidas y rectas en los ataques. El camino sube cuando aprietas y baja cuando recuperas.
+- En el gran final, el túnel gira en espiral y se endereza justo antes de salir.
 - En el valle caen estrellas fugaces, meteoritos y algún cometa. Cada uno espera un tiempo al azar; las estrellas y los meteoritos salen, además, con un golpe de la música.
 
 <img src="imagenes/tunel-ancho.webp" alt="Túnel rojo durante un ataque en zona 5" width="100%">

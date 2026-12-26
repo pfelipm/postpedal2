@@ -11,9 +11,56 @@ const CUARTOS = 4;          // cortes del camino por pedalada
 const CORTES = 128;         // cortes visibles: 32 pedaladas por delante
 const SECTORES = 24, BANDAS = 12;
 
+// Cómo son las curvas según el tramo: largo en pedaladas, lo cerradas que son y la recta que las separa.
+const CURVAS = {
+    valle: { largo: [26, 44], fuerza: [0.010, 0.018], recta: [0, 6] },
+    rodar: { largo: [22, 38], fuerza: [0.014, 0.022], recta: [0, 8] },
+    subida: { largo: [11, 17], fuerza: [0.028, 0.038], recta: [2, 6] },      // horquillas
+    ataque: { largo: [26, 40], fuerza: [0.002, 0.006], recta: [6, 14] }      // casi recto
+};
+
+// Trazado propio de la sesión: curvatura lateral de cada pedalada y giro del túnel en el gran final.
+function trazarCurvas(esfuerzo, rpm, total, semilla) {
+    const azar = azarCon(semilla), entre = ([a, b]) => a + azar() * (b - a), n = esfuerzo.length;
+    for (let i = 0; i < 8; i++) azar();
+    const curva = new Float32Array(n), giro = new Float32Array(n), espiral = new Float32Array(n);
+    const tipo = i => esfuerzo[i] < 60 ? 'valle' : esfuerzo[i] >= 80 ? 'ataque' : rpm[i] < 72 ? 'subida' : 'rodar';
+    let lado = azar() < 0.5 ? -1 : 1;
+    for (let a = 0, b; a < n; a = b) {
+        const c = CURVAS[tipo(a)];
+        for (b = a + 1; b < n && tipo(b) === tipo(a);) b++;
+        // Cada curva nace y muere recta, así que los tramos encajan sin tirones.
+        for (let p = a + Math.min(entre(c.recta), (b - a) / 4); b - p >= 4;) {
+            let largo = entre(c.largo);
+            if (b - p - largo < c.largo[0] * 0.6) largo = b - p;
+            const fuerza = entre(c.fuerza) * Math.min(1, largo / c.largo[0]) * lado;
+            for (let i = Math.ceil(p); i < p + largo && i < b; i++) curva[i] = fuerza * Math.sin(Math.PI * (i - p) / largo) ** 2;
+            p += largo + entre(c.recta);
+            if (azar() < 0.8) lado = -lado;
+        }
+    }
+    // Gran final: el último tramo al máximo de la sesión, si es lo bastante duro para ir en túnel.
+    let max = 0, fin = total - 1;
+    for (let i = 0; i < total; i++) max = Math.max(max, esfuerzo[i]);
+    while (fin > 0 && esfuerzo[fin] < max - 2) fin--;
+    let ini = fin;
+    while (ini > 0 && esfuerzo[ini - 1] >= max - 2) ini--;
+    const largo = fin + 1 - ini;
+    if (max < 70 || largo < 16) return { curva, giro, espiral, final: null };
+    // Vueltas enteras, para que el túnel acabe derecho antes de salir al valle.
+    const vueltas = Math.max(1, Math.round(largo / 22)), marcha = i => { const u = limitar(Math.min(i, largo - i) / (largo * 0.25), 0, 1); return u * u * (3 - 2 * u); };
+    let suma = 0, hecho = 0;
+    for (let i = 0; i < largo; i++) suma += marcha(i + 0.5);
+    for (let i = ini; i < n; i++) {
+        giro[i] = lado * 2 * Math.PI * vueltas * Math.min(1, hecho / suma);
+        if (i < ini + largo) { espiral[i] = marcha(i - ini); hecho += marcha(i - ini + 0.5); }
+    }
+    return { curva, giro, espiral, final: { ini, fin: ini + largo, vueltas } };
+}
+
 // Esfuerzo de cada pedalada de la sesión y pedalada en la que empieza cada canción.
 function trazarViaje(sesion) {
-    const esfuerzo = [], inicio = [];
+    const esfuerzo = [], rpm = [], inicio = [];
     for (const c of sesion.canciones) {
         const f = factorCadencia(c.bpm), g = c.golpes, f0 = fase(g, c.entrada);
         const n = Math.max(1, Math.round((fase(g, c.salida) - f0) * f));
@@ -22,13 +69,17 @@ function trazarViaje(sesion) {
             const q = limitar(f0 + (j + 0.5) / f, 0, g.length - 1.001), i = Math.floor(q), t = g[i] + (q - i) * (g[i + 1] - g[i]);
             while (k < c.tramos.length - 1 && t >= c.tramos[k].b) k++;
             esfuerzo.push(c.tramos[k].esfuerzo);
+            rpm.push(c.tramos[k].rpm ? c.tramos[k].rpm[0] : cadencia(c) * c.tempo);
         }
     }
     const total = esfuerzo.length;
     for (let i = 0; i < 40; i++) esfuerzo.push(45);     // más allá de la meta, camino abierto
     // Versión suave, para que el camino se abra y se cierre poco a poco.
     const suave = esfuerzo.map((_, i) => { let s = 0, n = 0; for (let k = Math.max(0, i - 3); k <= Math.min(esfuerzo.length - 1, i + 3); k++) { s += esfuerzo[k]; n++; } return s / n; });
-    return { esfuerzo, suave, inicio, total };
+    // La misma sesión da siempre el mismo camino.
+    let semilla = (sesion.op && sesion.op.semilla) || 1;
+    for (const x of [...sesion.canciones.map(c => c.nombre), total, sesion.media].join('|')) semilla = Math.imul(semilla ^ x.charCodeAt(0), 16777619);
+    return { esfuerzo, suave, inicio, total, ...trazarCurvas(esfuerzo, rpm, total, semilla) };
 }
 
 // Pedaladas recorridas en el instante t de una canción de la sesión.
@@ -42,7 +93,7 @@ function crearViaje(lienzo) {
 
     const COMUN = `#version 300 es
     precision highp float;
-    uniform highp sampler2D datos;      // fila 0: centro y apertura; fila 1: color y esfuerzo
+    uniform highp sampler2D datos;      // fila 0: centro y apertura; fila 1: color y giro del túnel
     uniform float banda[${BANDAS}];
     uniform vec2 escala;                // proyección horizontal y vertical
     uniform vec4 cam;                   // desplazamiento x, y; giro; golpe de pedal
@@ -54,7 +105,8 @@ function crearViaje(lienzo) {
     vec3 pared(int k, float ang, float dentro) {
         vec4 c = texelFetch(datos, ivec2(k, 0), 0);
         float n = primero + float(k);
-        vec2 tubo = vec2(sin(ang), -cos(ang)) * (1. - dentro) * (1. - .1 * nota(ang) * energia);
+        float a = ang + texelFetch(datos, ivec2(k, 1), 0).a;
+        vec2 tubo = vec2(sin(a), -cos(a)) * (1. - dentro) * (1. - .1 * nota(ang) * energia);
         float lado = abs(ang) / PI, s = sign(ang);
         // A cielo abierto, la misma pared se desenrolla: calzada llana y montañas a los lados.
         float monte = pow(max(0., lado - .16) / .84, 1.35) * (.45 + 1.25 * azar(vec2(floor(n / 2.) , floor(ang * 5.) + 40.)));
@@ -113,7 +165,9 @@ function crearViaje(lienzo) {
             vec4 c = texelFetch(datos, ivec2(k, 0), 0), t = texelFetch(datos, ivec2(k, 1), 0);
             vec3 p = pared(k, a0 + v * (calzada ? .02 : .009), .0);
             gl_Position = proyectar(p);
-            float luz = (calzada ? .75 : .17) * niebla(p.z) * mix(1., smoothstep(1.02, .7, abs(a0) / PI), c.w);
+            // Donde el túnel gira se encienden más raíles, para que se vea la espiral.
+            float vuelta = min(1., 12. * abs(texelFetch(datos, ivec2(min(k + 1, ${CORTES - 1}), 1), 0).a - t.a));
+            float luz = (calzada ? .75 : .17 + (gl_InstanceID % 4 == 0 ? .55 * vuelta : 0.)) * niebla(p.z) * mix(1., smoothstep(1.02, .7, abs(a0) / PI), c.w);
             tinta = vec4(mix(t.rgb, vec3(1), calzada ? .35 : .1), luz); uv = vec2(0, v);
         }`, `color = vec4(tinta.rgb * tinta.a * exp(-uv.y * uv.y * 2.), 1); }`],
         // Estrellas fijas en el cielo y polvo que pasa.
@@ -308,10 +362,12 @@ function crearViaje(lienzo) {
         P += limitar(falta * Math.min(1, dt * 6), -dt * 0.5, dt * 90);
 
         const q = P * CUARTOS, primero = Math.floor(q) - 4, L = 0.6, max = traza.esfuerzo.length - 1;
-        const suave = a => { const x = limitar(a / CUARTOS, 0, max), i = Math.floor(x); return traza.suave[i] + (traza.suave[Math.min(max, i + 1)] - traza.suave[i]) * (x - i); };
-        const curvaX = a => 0.011 * Math.sin(a * 0.021) + 0.009 * Math.sin(a * 0.0093 + 1.7);
+        const leer = (v, a) => { const x = limitar(a / CUARTOS, 0, max), i = Math.floor(x); return v[i] + (v[Math.min(max, i + 1)] - v[i]) * (x - i); };
+        const suave = a => leer(traza.suave, a), rosca = a => leer(traza.espiral, a) * 0.011;
+        // En el gran final, el camino se enrosca como un sacacorchos además de girar.
+        const curvaX = a => leer(traza.curva, a) + rosca(a) * Math.sin(leer(traza.giro, a));
         // Con esfuerzo el camino se empina; al recuperar, baja.
-        const curvaY = a => limitar((suave(a) - 66) / 30, -0.7, 1) * 0.0095;
+        const curvaY = a => limitar((suave(a) - 66) / 30, -0.7, 1) * 0.0095 - rosca(a) * Math.cos(leer(traza.giro, a));
         let hx = 0, hy = 0, x = 0, y = 0, antes = q;
         for (let k = 0; k < CORTES; k++) {
             const a = primero + k, d = a - antes, o = k * 4, c = (CORTES + k) * 4;
@@ -320,7 +376,7 @@ function crearViaje(lienzo) {
             const ab = 1 - limitar((s - 55) / 9, 0, 1);
             datos[o] = x; datos[o + 1] = y; datos[o + 2] = (a - q) * L + 1;     // +1: el aro sale de cuadro justo con el golpe
             datos[o + 3] = ab * ab * (3 - 2 * ab);
-            datos[c] = rgb[0]; datos[c + 1] = rgb[1]; datos[c + 2] = rgb[2]; datos[c + 3] = e / 100;
+            datos[c] = rgb[0]; datos[c + 1] = rgb[1]; datos[c + 2] = rgb[2]; datos[c + 3] = leer(traza.giro, a);
         }
         // La mirada se adelanta en las curvas, más cuanto más estrecha es la pantalla.
         const w = lienzo.width, h = lienzo.height, m = 34 * 4, mira = limitar(1.15 - 0.45 * w / h, 0.5, 0.9);
@@ -362,4 +418,4 @@ function crearViaje(lienzo) {
     return { pintar, lanzar, cielo, olvidar() { P = null; }, get calidad() { return calidad; }, get posicion() { return P; }, gl };
 }
 
-if (typeof module !== 'undefined') module.exports = { trazarViaje, pedalada };
+if (typeof module !== 'undefined') module.exports = { trazarViaje, pedalada, CURVAS };

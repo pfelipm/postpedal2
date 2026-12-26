@@ -22,7 +22,8 @@ C.MOTIVOS.forEach((M, i) => {
 });
 
 let casos = 0, casan = 0, uniones = 0, peor = 0;
-const huellas = new Set();
+const huellas = new Set(), trazados = new Set();
+let finales = 0;
 for (const minutos of [20, 30, 45, 60]) for (const intensidad of [1, 2.5, 4, 5]) for (const recuperacion of [0, 1, 2]) for (const terreno of ['llano', 'mixto', 'escalada']) for (const semilla of [1, 2, 3]) {
     const op = { minutos, intensidad, recuperacion, terreno, semilla, pedaladas: 8 }, s = generarSesionMusical(op, C), id = JSON.stringify(op);
     casos++;
@@ -49,6 +50,13 @@ for (const minutos of [20, 30, 45, 60]) for (const intensidad of [1, 2.5, 4, 5])
         for (const x of c.tramos) { const n = Math.floor(pedalada(v, c, i, (x.a + x.b) / 2)); mal(v.esfuerzo[n] === x.esfuerzo, `el aro ${n} es de ${v.esfuerzo[n]} y suena un tramo de ${x.esfuerzo} ${id}`); }
         if (i) mal(Math.abs(pedalada(v, s.canciones[i - 1], i - 1, s.canciones[i - 1].salida) - v.inicio[i]) <= 0.5, `el camino salta al entrar la pieza ${i + 1} ${id}`);
     });
+    // Trazado: curvas dentro de lo cómodo, ataques más rectos que las subidas y una espiral que acaba derecha.
+    const media = (cond) => { let a = 0, n = 0; v.curva.forEach((x, i) => { if (i < v.total && cond(v.esfuerzo[i])) { a += Math.abs(x); n++; } }); return n ? a / n : null; };
+    const recta = media(e => e >= 80), resto = media(e => e < 80);
+    mal(v.curva.every((x, i) => Math.abs(x) <= 0.04 && (!i || Math.abs(x - v.curva[i - 1]) < 0.013)), `curva brusca ${id}`);
+    if (recta !== null) mal(recta < resto * 0.45, `los ataques no van rectos ${id}`);
+    if (v.final) { finales++; const g = v.giro.at(-1) / (2 * Math.PI); mal(Math.abs(g - Math.round(g)) < 1e-5 && v.giro.every((x, i) => !i || Math.abs(x - v.giro[i - 1]) < 0.6), `la espiral no acaba derecha o gira de golpe ${id}`); }
+    trazados.add(Array.from(v.curva.slice(0, 200), x => x.toFixed(4)).join());
     mal(JSON.stringify(generarSesionMusical(op, C).canciones) === JSON.stringify(s.canciones), `la misma semilla da otra sesión ${id}`);
 }
 for (let semilla = 1; semilla <= 300; semilla++) huellas.add(generarSesionMusical({ minutos: 30, intensidad: 2.5, recuperacion: 1, terreno: 'mixto', semilla, pedaladas: 8 }, C)
@@ -66,5 +74,7 @@ for (let s = 8; s < 80; s += 8) {
     const vistos = Array.from({ length: 8 }, (_, k) => generarSesionMusical({ minutos: 60, intensidad: 4, recuperacion: 1, terreno: 'mixto', semilla: s + k, pedaladas: 8 }, C).canciones.map(c => c.nombre)).flat();
     mal(vistos.every(Boolean) && new Set(vistos).size >= vistos.length - 1, `títulos repetidos en mezclas seguidas: ${vistos.length - new Set(vistos).size}`);
 }
+mal(trazados.size > casos * 0.95, `solo ${trazados.size} trazados distintos de ${casos}`);
+console.log(`${finales} sesiones acaban en espiral y hay ${trazados.size} trazados distintos`);
 console.log(`${casos} sesiones, ${fallos} fallos. Fundidos a compás: ${Math.round(100 * casan / uniones)} %. Mayor desvío de duración: ${peor.toFixed(1)} s`);
 process.exit(fallos ? 1 : 0);
