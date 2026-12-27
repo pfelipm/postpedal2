@@ -29,6 +29,7 @@ function sesionADoc(s, creada = new Date()) {
             archivo: c.id.slice(0, corte), bytes: +c.id.slice(corte + 1), duracion: redondo(c.dur), entrada: redondo(c.entrada), salida: redondo(c.salida), tempo: redondo(c.tempo, 6),
             tramos: c.tramos.map(t => [redondo(t.a), redondo(t.b), t.esfuerzo]), cadencia: redondo(cadencia(c), 2)
         };
+        if (c.puesto) x.puesto = c.puesto;
         // El pulso solo viaja si se corrigió a mano: el resto lo vuelve a detectar la app.
         if (c.corregida) x.pulso = { bpm: redondo(c.bpm, 4), golpes: c.golpes.map(g => redondo(g)) };
         return x;
@@ -80,6 +81,7 @@ function leerSesion(texto, C) {
         if (antes < salida - 0.5) mal();
         // Las sesiones guardadas antes de poder elegir la cadencia no la llevan.
         if (c.cadencia !== undefined) x.cadencia = num(c.cadencia, 20, 240);
+        if (c.puesto !== undefined) x.puesto = uno(c.puesto, PUESTOS);
         if (c.pulso) {
             let g0 = -10;
             x.pulso = { bpm: num(o(c.pulso).bpm, 20, 400), golpes: lista(c.pulso.golpes, 8, 40000).map(g => g0 = num(g, g0 + 0.05, duracion + 10)) };
@@ -124,6 +126,7 @@ function rehacerSesion(doc, parejas) {
         const d = { ...c, ...(x.pulso && exacta && !c.corregida ? { ...x.pulso, corregida: true } : {}), tempo: x.tempo, entrada, salida, t0: t, tramos };
         // Se guarda en RPM porque otra copia de la canción puede tener el pulso contado al doble o a la mitad.
         if (x.cadencia && !c.vueltas) d.vueltas = 2 ** Math.round(Math.log2(x.cadencia / d.bpm));
+        if (x.puesto) d.puesto = x.puesto;
         canciones.push(d);
         t += (salida - entrada) / x.tempo;
     });

@@ -72,20 +72,27 @@ const vieja = copia(sesionADoc(base));
 vieja.canciones.forEach(x => delete x.cadencia);
 mal(rpms((d => rehacerSesion(d, emparejar(d, bib)))(leerSesion(JSON.stringify(vieja), C))) === rpms(base), 'no abre una sesión sin cadencia');
 
+// Los puestos fijados viajan con la sesión, y una guardada sin ellos se abre igual.
+const conPuestos = generarSesion(bib, { ...op, fijas: { abre: bib[3].id, final: bib[7].id, cierra: bib[9].id } }), dpu = pasar(conPuestos), rpu = rehacerSesion(dpu, emparejar(dpu, bib));
+const puestos = s => s.canciones.map(c => c.puesto || '-').join();
+mal(/^abre,.*,final,cierra$/.test(puestos(rpu)) && puestos(rpu) === puestos(conPuestos) && rpu.media === conPuestos.media, 'no recupera los puestos');
+mal(docATexto({ ...sesionADoc(rpu), creada: '' }) === docATexto({ ...dpu, creada: '' }), 'guardar otra vez una sesión con puestos da otro archivo');
+mal(!docATexto(sesionADoc(base)).includes('puesto'), 'guarda puestos que no hay');
+
 // Archivos ajenos, estropeados o malintencionados: siempre un aviso claro, nunca una sesión rota.
 const rechaza = (texto, que, motivo = /dañado/) => { try { leerSesion(texto, C); mal(false, `acepta ${que}`); } catch (e) { mal(motivo.test(e.message), `${que}: ${e.message}`); } };
-const bg = sesionADoc(generarSesionMusical(op, C)), bp = sesionADoc(base);
+const bg = sesionADoc(generarSesionMusical(op, C)), bp = sesionADoc(base), bpu = sesionADoc(conPuestos);
 for (const [t, q] of [['', 'un archivo vacío'], ['hola', 'texto'], ['null', 'null'], ['[]', 'una lista'], ['{"a":1}', 'otro JSON']]) rechaza(t, q, /no es una sesión/);
 rechaza(JSON.stringify({ ...bg, version: 2 }), 'una versión futura', /más nueva/);
 const roto = (b, f, q) => { const d = copia(b); f(d); rechaza(JSON.stringify(d), q); };
-roto(bg, d => delete d.ajustes, 'sin ajustes'); roto(bg, d => d.ajustes.terreno = 'constructor', 'terreno raro'); roto(bg, d => d.fuente = 'x', 'fuente rara');
+roto(bpu, d => d.canciones[0].puesto = 'constructor', 'puesto raro'); roto(bg, d => delete d.ajustes, 'sin ajustes'); roto(bg, d => d.ajustes.terreno = 'constructor', 'terreno raro'); roto(bg, d => d.fuente = 'x', 'fuente rara');
 roto(bg, d => d.piezas = [], 'sin piezas'); roto(bg, d => d.piezas[0] = null, 'pieza nula'); roto(bg, d => d.piezas[0].motivo = 99, 'motivo inexistente'); roto(bg, d => d.piezas[0].partes[0].c = 1e9, 'pieza infinita');
 roto(bg, d => d.piezas[0].partes[0].bpm = [0, 0], 'tempo cero'); roto(bg, d => d.piezas[0].partes[0].tipo = '__proto__', 'parte rara'); roto(bg, d => d.piezas[0].partes = Array(20).fill({ ...d.piezas[0].partes[0], c: 96 }), 'pieza larguísima');
 roto(bp, d => d.canciones[0].tempo = 9, 'tempo 9'); roto(bp, d => d.canciones[0].salida = 1e6, 'salida fuera'); roto(bp, d => d.canciones[0].tramos = [], 'sin tramos'); const m = doc.canciones.findIndex(x => x.tramos.length > 2);
 mal(m >= 0, 'falta una canción con varios tramos para probar');
 roto(bp, d => d.canciones[m].tramos.reverse(), 'tramos al revés'); roto(bp, d => d.canciones[m].tramos.pop(), 'tramos incompletos'); roto(bp, d => d.canciones[j].pulso.golpes.reverse(), 'pulso al revés'); roto(bp, d => d.canciones[0].archivo = 7, 'nombre numérico');
 // Borrar o cambiar cualquier dato suelto: o se rechaza o la sesión que sale se puede montar.
-for (const b of [bg, bp]) for (const quien of [b.piezas || b.canciones, [b.ajustes]]) for (const k of Object.keys(quien[0])) for (const v of [undefined, null, -1, 1e12, 'x', {}, [], [[]]]) {
+for (const b of [bg, bp, bpu]) for (const quien of [b.piezas || b.canciones, [b.ajustes]]) for (const k of Object.keys(quien[0])) for (const v of [undefined, null, -1, 1e12, 'x', {}, [], [[]]]) {
     const d = copia(b); (quien[0] === b.ajustes ? d.ajustes : (d.piezas || d.canciones)[0])[k] = v;
     let l;
     try { l = leerSesion(JSON.stringify(d), C); } catch (e) { mal(/dañado/.test(e.message), `error interno con ${k}=${JSON.stringify(v)}: ${e.message}`); continue; }

@@ -59,6 +59,19 @@ legend{padding:0;margin-bottom:6px;font-weight:600;color:var(--gris)}
 #presenta{margin:0 0 16px}
 .op:has(:checked){background:var(--azul);color:#04101f}
 
+#fijas{margin-top:16px;background:var(--sup);border-radius:16px;padding:0 14px}
+#fijas[open]{padding-bottom:14px}
+#fijas summary{min-height:48px;display:flex;align-items:center;gap:4px 10px;font-weight:700;cursor:pointer;list-style:none}
+#fijas summary::-webkit-details-marker{display:none}
+#fijas summary::before{content:"";flex:none;width:8px;height:8px;border:solid var(--azul);border-width:0 3px 3px 0;transform:rotate(-45deg)}
+#fijas[open] summary::before{transform:rotate(45deg) translate(-2px,-2px)}
+#fijas summary span{margin-left:auto;font-size:15px;font-weight:600;text-align:right}
+#fijas label{display:block;margin-bottom:6px;font-weight:600;color:var(--gris)}
+#fijas .ajustes{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+#fijas small{display:block;font-size:15px}
+#fijas small:not(:empty){margin-top:6px}
+select{font:inherit;font-weight:700;color:var(--tinta);background:var(--sup2);border:0;border-radius:12px;width:100%;min-height:44px;padding:8px 12px;cursor:pointer;text-overflow:ellipsis}
+
 #previa canvas{height:150px;margin:20px 0 8px}
 #resumen{font-weight:600;margin-bottom:14px}
 #empezar{min-height:56px;padding:8px 32px;font-size:18px;border-radius:28px}
@@ -192,6 +205,15 @@ html:has(dialog[open]){overflow:hidden}
   <section id="sesion" hidden>
     <p id="presenta" class="gris">Eliges el entrenamiento y PostPedal compone la música a su medida: sube cuando subes y rompe cuando toca apretar.</p>
     <div class="ajustes" id="ajustes"></div>
+    <details id="fijas" hidden>
+      <summary>Canciones clave <span class="gris" id="fijas-cuantas"></span></summary>
+      <p class="gris">Fija las que quieras y la app coloca el resto a su alrededor.</p>
+      <div class="ajustes">
+        <div><label for="fija-abre">Abrir con</label><select id="fija-abre" aria-describedby="aviso-abre"></select><small class="aviso" id="aviso-abre"></small></div>
+        <div><label for="fija-final">Gran final, el último ataque</label><select id="fija-final" aria-describedby="aviso-final"></select><small class="aviso" id="aviso-final"></small></div>
+        <div><label for="fija-cierra">Cerrar con, para soltar piernas</label><select id="fija-cierra" aria-describedby="aviso-cierra"></select><small class="aviso" id="aviso-cierra"></small></div>
+      </div>
+    </details>
     <div id="previa">
       <canvas id="plan" role="img"></canvas>
       <p id="resumen"></p>
@@ -250,7 +272,7 @@ html:has(dialog[open]){overflow:hidden}
     <p>El 26 de diciembre de 2026, justo antes de empezar mi clase de ciclo, se rompió la etapa de potencia del gimnasio. Muchos nos quedamos pedaleando en silencio, salvo algún entusiasta que se arrancó con villancicos.</p>
     <p>Pensé en abrir <a href="https://github.com/pfelipm/postpedal" target="_blank" rel="noopener">PostPedal</a>, mi pequeña protesta anti-reggaeton, pero la música que generaba no motivaba nada. Esa misma tarde empezó PostPedal 2.</p>
     <h3>Tu música</h3>
-    <p>Eliges canciones de tu dispositivo. La app detecta el pulso y la energía de cada una, las ordena y saca de ellas el entrenamiento.</p>
+    <p>Eliges canciones de tu dispositivo. La app detecta el pulso y la energía de cada una, las ordena y saca de ellas el entrenamiento. Si quieres, eliges con cuál abrir, cuál es el gran final y con cuál cerrar.</p>
     <h3>Música generada</h3>
     <p>Eliges el entrenamiento y la app compone la música: electrónica con <em>crescendo</em> de postrock. Todo sale de melodías escritas, reglas y síntesis, sin grabaciones ni IA generativa.</p>
     <p>Antes de subirte a la bici puedes escuchar cada pieza: el botón de la lista arranca justo antes de su mejor momento.</p>

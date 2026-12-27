@@ -40,6 +40,7 @@ Lo primero que pensé fue abrir [PostPedal](https://github.com/pfelipm/postpedal
 - **Sin IA generativa en la app.** Servicios como Lyria o Suno tienen coste y espera. La música generada sale de reglas, melodías escritas y síntesis: fórmulas, sin grabaciones.
 - **Las canciones apenas se tocan.** El tempo se retoca un 6 % como máximo. Lo que hace el trabajo es elegir bien las canciones y su orden.
 - **Un golpe de música por pierna.** La cadencia es la mitad del tempo desde 100 BPM; por debajo, una vuelta entera por golpe. Si una canción se queda por debajo de 60 RPM incluso con el retoque, la app avisa y solo la usa si faltan otras. En «Revisar» se puede cambiar al doble o a la mitad.
+- **Tres canciones clave, el resto lo coloca la app.** Se puede fijar con cuál abrir, cuál es el gran final y con cuál cerrar. El gran final es el momento más duro y detrás solo queda soltar piernas. No hay orden libre: en los ensayos, con las canciones barajadas la música fuerte dejaba de coincidir con el esfuerzo. Si una elección tiene pegas, la app avisa, pero no la impide.
 - **Fundir a compás solo cuando va a sonar bien.** Si los tempos se alejan más de un 8 % o el pulso es irregular, el fundido es simple.
 - **La dureza son tres controles:** intensidad, recuperación entre esfuerzos y terreno.
 - **Sin fricción de formatos.** Admite FLAC, MP3, M4A, OGG y WAV. Incluye un lector propio de ALAC (M4A sin pérdidas), que Chrome no sabe abrir.
@@ -67,7 +68,7 @@ El estilo es electrónica con *crescendo* de postrock.
 | | Qué guarda | Qué hace falta para abrirla |
 |---|---|---|
 | **Música generada** | Los ajustes y la receta de cada pieza | Solo el archivo: la app vuelve a componer la música |
-| **Tu música** | Nombre, tamaño y duración de cada canción, puntos de entrada y salida, tempo, cadencia, esfuerzos y pulsos corregidos | El archivo y las canciones |
+| **Tu música** | Nombre, tamaño y duración de cada canción, puntos de entrada y salida, tempo, cadencia, esfuerzos, canciones clave y pulsos corregidos | El archivo y las canciones |
 
 Con tu música, la app busca primero las canciones en la biblioteca del navegador. Si falta alguna, dice cuál y permite añadirla, elegir una carpeta entera en el ordenador (solo coge las que necesita) o pedalear sin ella. También se pueden elegir a la vez el archivo de la sesión y sus canciones. Reconoce una canción aunque hayas cambiado su nombre o la tengas en otro formato, siempre que dure lo mismo.
 
@@ -135,7 +136,7 @@ python3 -m http.server 8123 --directory app
 Después, abre <http://localhost:8123>. Las pruebas se ejecutan con Node:
 
 ```bash
-node app/pruebas.js && node app/pruebas-sesion.js && node app/pruebas-guion.js && node app/pruebas-archivo.js
+node app/pruebas.js && node app/pruebas-sesion.js && node app/pruebas-puestos.js && node app/pruebas-guion.js && node app/pruebas-archivo.js
 ```
 
 Cada subida a `main` pasa las pruebas y publica la carpeta `app/` en GitHub Pages.

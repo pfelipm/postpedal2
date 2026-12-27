@@ -131,11 +131,12 @@
         ['recuperacion', 'Recuperación entre esfuerzos', [[0, 'Poca'], [1, 'Normal'], [2, 'Mucha']]],
         ['terreno', 'Terreno', [['llano', 'Llano'], ['mixto', 'Mixto'], ['escalada', 'Escalada']]]
     ];
-    const op = { minutos: 30, intensidad: 2.5, recuperacion: 1, terreno: 'mixto', semilla: 1, pedaladas: 8, evitar: [] };
+    const op = { minutos: 30, intensidad: 2.5, recuperacion: 1, terreno: 'mixto', semilla: 1, pedaladas: 8, evitar: [], fijas: {} };
     try {
         const previos = JSON.parse(localStorage.getItem('postpedal2') || '{}');
         for (const [k, , vs] of GRUPOS) if (vs.some(v => v[0] === previos[k])) op[k] = previos[k];
         if (previos.semilla > 0) op.semilla = previos.semilla;
+        for (const p of PUESTOS) if (typeof previos.fijas?.[p] === 'string') op.fijas[p] = previos.fijas[p];
         if (previos.fuente === 'generada') fuente = 'generada';
         en3d = !!previos.en3d;
     } catch { /* Sin almacenamiento: se usan los ajustes de partida. */ }
@@ -163,6 +164,38 @@
     }
     pintarAjustes();
 
+    // --- Canciones clave: puestos fijos de abrir, gran final y cerrar ---
+
+    // Lo que se elige aquí manda sobre la app, que solo coloca el resto. Cada canción ocupa un único puesto.
+    function fijar(puesto, id) {
+        const f = { ...op.fijas };
+        for (const p of PUESTOS) if (p === puesto || f[p] === id) delete f[p];
+        if (id) f[puesto] = id;
+        op.fijas = f;
+        op.evitar = [];
+        cerrarAbierta();
+        recordar();
+        proponer();
+    }
+    // Una canción que se quita o se desmarca pierde su puesto.
+    function liberar(id) {
+        op.fijas = Object.fromEntries(Object.entries(op.fijas).filter(([, v]) => v !== id));
+        recordar();
+    }
+    function pintarFijas() {
+        const cs = biblioteca.filter(c => c.usar || Object.values(op.fijas).includes(c.id)), avisos = avisosFijas(cs, op);
+        const n = PUESTOS.filter(p => cs.some(c => c.id === op.fijas[p])).length;
+        $('fijas').hidden = fuente === 'generada' || cs.length < 2;
+        $('fijas-cuantas').textContent = n ? `${n} de ${PUESTOS.length}` : 'Las decide la app';
+        for (const p of PUESTOS) {
+            const s = $('fija-' + p);
+            s.replaceChildren(el('option', { value: '', textContent: 'La que mejor encaje' }), ...cs.map(c => el('option', { value: c.id, textContent: c.nombre })));
+            s.value = cs.some(c => c.id === op.fijas[p]) ? op.fijas[p] : '';
+            $('aviso-' + p).textContent = avisos[p] || '';
+        }
+    }
+    for (const p of PUESTOS) $('fija-' + p).onchange = e => fijar(p, e.target.value);
+
     // --- Propuesta de sesión ---
 
     let anticipo;
@@ -172,7 +205,10 @@
         if (sesion) sesion.canciones.forEach(soltar);
         if (fuente === 'generada') { proponerGenerada(); return; }
         dejarDeComponer();
-        if (abierta) sesion = rehacerSesion(abierta.doc, abierta.parejas = emparejar(abierta.doc, biblioteca));
+        if (abierta) {
+            sesion = rehacerSesion(abierta.doc, abierta.parejas = emparejar(abierta.doc, biblioteca));
+            op.fijas = Object.fromEntries((sesion ? sesion.canciones : []).filter(c => c.puesto).map(c => [c.puesto, c.id]));
+        }
         else sesion = generarSesion(biblioteca.filter(c => c.usar), op);
         if (sesion) sesion.canciones.forEach(c => { c.url = null; c.preparando = null; });
         // La primera canción se deja lista para que el arranque sea inmediato.
@@ -358,6 +394,7 @@
         // Las pistas de ejemplo no se conservan, así que su sesión no se podría recuperar.
         $('guardar').hidden = !!s && s.canciones.some(c => c.ejemplo);
         $('orden').replaceChildren();
+        pintarFijas();
         if (!s) {
             $('resumen').textContent = cargando ? '' : 'Marca alguna canción para montar la sesión.';
             lienzo($('plan'));
@@ -371,7 +408,7 @@
             t += ` Para llegar a ${op.minutos} minutos ${f === 1 ? 'falta 1 canción' : `faltan unas ${f} canciones`}.`;
         }
         $('resumen').textContent = t;
-        $('otra').disabled ||= !s.generada && n < 3;
+        $('otra').disabled ||= !s.generada && (n < 3 || n - s.canciones.filter(c => c.puesto).length < 2);
         $('plan').setAttribute('aria-label', 'Perfil de la sesión: ' + t);
         dibujar($('plan'), s);
         $('orden').className = s.generada ? 'oible' : '';
@@ -382,7 +419,7 @@
                 el('span', { className: 'gris t', textContent: mmss(c.t0) }),
                 el('b', { className: 'corta', textContent: c.nombre, title: c.nombre }),
                 el('span', { className: 'rpm num', textContent: `${r0 === r1 ? r0 : `${r0}-${r1}`} RPM` }),
-                el('span', { className: 'gris paso', textContent: s.generada ? c.papel : [cadenciaBaja(c) ? 'Cadencia baja, mejor para subir' : '', dif ? `Tempo ${dif > 0 ? '+' : '−'}${Math.abs(dif)} %` : '', sig ? textoPaso(c, sig) : 'Vuelta a la calma'].filter(Boolean).join('. ') })));
+                el('span', { className: 'gris paso', textContent: s.generada ? c.papel : [c.puesto && (c.puesto !== 'final' || sig) ? { abre: 'Abre la sesión', final: 'Gran final', cierra: 'Cierra la sesión' }[c.puesto] : '', cadenciaBaja(c) ? 'Cadencia baja, mejor para subir' : '', dif ? `Tempo ${dif > 0 ? '+' : '−'}${Math.abs(dif)} %` : '', sig ? textoPaso(c, sig) : 'Vuelta a la calma'].filter(Boolean).join('. ') })));
             if (s.generada) pintarFila(i);
         });
     }
@@ -444,7 +481,7 @@
             ? 'Se guarda en este navegador, así que no tendrás que volver a cargarla.'
             : 'Este navegador no permite guardar la música: tendrás que cargarla cada vez.';
         $('lista').replaceChildren(...biblioteca.map(c => {
-            const caja = el('input', { type: 'checkbox', checked: c.usar, onchange: () => { c.usar = caja.checked; guardar(c); cerrarAbierta(); proponer(); } });
+            const caja = el('input', { type: 'checkbox', checked: c.usar, onchange: () => { c.usar = caja.checked; if (!c.usar) liberar(c.id); guardar(c); cerrarAbierta(); proponer(); } });
             const abierta = revisada === c.id, otra = otraCadencia(c);
             const li = el('li', {}, el('div', { className: 'can' },
                 el('label', {}, caja, el('span', { className: 'corta' }, c.nombre,
@@ -498,6 +535,7 @@
         await revisar(null);
         biblioteca = biblioteca.filter(x => x !== c);
         almacen.borrar(c.id).catch(() => { });
+        liberar(c.id);
         proponer();
     }
 
