@@ -16,14 +16,21 @@ const oido = p => p.el.currentTime + adelanto(p.el.playbackRate) * p.el.playback
 
 const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
 
-// Factor de octava que lleva los BPM a una cadencia pedaleable (55-110 RPM).
-function factorCadencia(bpm) {
+// Vueltas de pedal por cada golpe de la música: una o, si va más rápida, media (un golpe por pierna).
+// Manda lo que se haya elegido para la canción; si no, la opción que cae entre 50 y 100 RPM.
+function factorCadencia(c) {
+    if (c.vueltas) return c.vueltas;
     let f = 1;
-    while (bpm * f >= 110) f /= 2;
-    while (bpm * f < 55) f *= 2;
+    while (c.bpm * f >= 100) f /= 2;
+    while (c.bpm * f < 50) f *= 2;
     return f;
 }
-const cadencia = c => c.bpm * factorCadencia(c.bpm);
+const cadencia = c => c.bpm * factorCadencia(c);
+// La otra forma razonable de pedalear la misma canción, al doble o a la mitad, si la hay.
+function otraCadencia(c) {
+    const n = cadencia(c), k = [2, 0.5].find(k => n * k >= 45 && n * k <= 120);
+    return k ? { rpm: n * k, vueltas: factorCadencia(c) * k } : null;
+}
 // La música generada cambia de tempo por dentro: en las uniones cuenta el de cada extremo.
 const alSalir = c => c.bpmFin ? { ...c, bpm: c.bpmFin } : c;
 const alEntrar = c => c.bpmInicio ? { ...c, bpm: c.bpmInicio } : c;
@@ -349,4 +356,4 @@ class Mezclador {
     }
 }
 
-if (typeof module !== 'undefined') module.exports = { limitar, factorCadencia, cadencia, fase, planTransicion, pulsoFirme, Mezclador };
+if (typeof module !== 'undefined') module.exports = { limitar, factorCadencia, cadencia, otraCadencia, fase, planTransicion, pulsoFirme, Mezclador };

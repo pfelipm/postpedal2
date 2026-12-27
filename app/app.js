@@ -382,7 +382,7 @@
                 el('span', { className: 'gris t', textContent: mmss(c.t0) }),
                 el('b', { className: 'corta', textContent: c.nombre, title: c.nombre }),
                 el('span', { className: 'rpm num', textContent: `${r0 === r1 ? r0 : `${r0}-${r1}`} RPM` }),
-                el('span', { className: 'gris paso', textContent: s.generada ? c.papel : [dif ? `Tempo ${dif > 0 ? '+' : '−'}${Math.abs(dif)} %` : '', sig ? textoPaso(c, sig) : 'Vuelta a la calma'].filter(Boolean).join('. ') })));
+                el('span', { className: 'gris paso', textContent: s.generada ? c.papel : [cadenciaBaja(c) ? 'Cadencia baja, mejor para subir' : '', dif ? `Tempo ${dif > 0 ? '+' : '−'}${Math.abs(dif)} %` : '', sig ? textoPaso(c, sig) : 'Vuelta a la calma'].filter(Boolean).join('. ') })));
             if (s.generada) pintarFila(i);
         });
     }
@@ -445,17 +445,19 @@
             : 'Este navegador no permite guardar la música: tendrás que cargarla cada vez.';
         $('lista').replaceChildren(...biblioteca.map(c => {
             const caja = el('input', { type: 'checkbox', checked: c.usar, onchange: () => { c.usar = caja.checked; guardar(c); cerrarAbierta(); proponer(); } });
-            const abierta = revisada === c.id;
+            const abierta = revisada === c.id, otra = otraCadencia(c);
             const li = el('li', {}, el('div', { className: 'can' },
                 el('label', {}, caja, el('span', { className: 'corta' }, c.nombre,
                     el('small', {
-                        className: 'corta ' + (dudosa(c) ? 'aviso' : 'gris'),
-                        textContent: `${mmss(c.dur)}, ${Math.round(cadencia(c))} RPM (${num(c.bpm)} BPM)${dudosa(c) ? ', pulso irregular' : ''}`
+                        className: dudosa(c) || cadenciaBaja(c) ? 'aviso' : 'gris',
+                        textContent: `${mmss(c.dur)}, ${Math.round(cadencia(c))} RPM${cadenciaBaja(c) ? ', cadencia baja' : ''}${dudosa(c) ? ', pulso irregular' : ''}`
                     }))),
                 el('button', { textContent: abierta ? 'Cerrar' : 'Revisar', attrs: { 'aria-expanded': abierta, 'aria-label': `${abierta ? 'Cerrar' : 'Revisar'} ${c.nombre}` }, onclick: () => revisar(abierta ? null : c) })));
             if (abierta) li.append(el('div', { className: 'revisar' },
                 el('div', { className: 'gris', textContent: 'Suena con un clic en cada golpe. Si no cuadra, toca «Marcar pulso» al ritmo de la música, 6 veces o más.' }),
+                el('div', { textContent: `La música va a ${num(c.bpm)} BPM y se pedalea a ${Math.round(cadencia(c))} RPM, ${{ 0.25: 'dos golpes por pierna', 0.5: 'un golpe por pierna', 1: 'una vuelta por golpe', 2: 'dos vueltas por golpe' }[factorCadencia(c)]}.${otra ? ` También se puede a ${Math.round(otra.rpm)} RPM, ${otra.rpm > cadencia(c) ? 'para llanear' : 'para subir'}.` : ''}` }),
                 el('div', { className: 'fila' },
+                    ...(otra ? [el('button', { textContent: `Cambiar a ${Math.round(otra.rpm)} RPM`, onclick: () => { c.vueltas = otra.vueltas; guardar(c); proponer(); } })] : []),
                     el('button', { textContent: 'Marcar pulso', onclick: e => marcar(c, e.target) }),
                     el('button', { textContent: 'Mover ½ golpe', onclick: () => { c.golpes = c.golpes.slice(1).map((g, k) => (g + c.golpes[k]) / 2); c.corregida = true; mz.ultimoClic = null; guardar(c); proponer(); } }),
                     el('button', { textContent: 'Avanzar 30 s', onclick: () => mz.irA(mz.plato.el.currentTime + 30) }),
@@ -510,7 +512,7 @@
             toques = [];
             boton.textContent = 'Marcar pulso';
             if (n < 6) { boton.textContent = 'Marcar pulso (mínimo 6)'; return; }
-            Object.assign(c, await pedir('pulso', [c.env, c.fps, c.sr, limitar(60 / d[d.length >> 1], 45, 220)]), { corregida: true });
+            Object.assign(c, await pedir('pulso', [c.env, c.fps, c.sr, limitar(60 / d[d.length >> 1], 45, 220)]), { corregida: true, vueltas: undefined });
             mz.ultimoClic = null;
             guardar(c);
             proponer();
@@ -620,7 +622,7 @@
         if (quieto.matches) return;
         // La cifra late una vez por pedalada.
         const { cancion, t } = mz.visible;
-        const f = fase(cancion.golpes, t) * factorCadencia(cancion.bpm);
+        const f = fase(cancion.golpes, t) * factorCadencia(cancion);
         $('rpm').style.transform = `scale(${1 + 0.05 * (1 - (f - Math.floor(f))) ** 4})`;
     }
 

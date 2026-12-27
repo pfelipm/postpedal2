@@ -62,7 +62,7 @@ function trazarCurvas(esfuerzo, rpm, total, semilla) {
 function trazarViaje(sesion) {
     const esfuerzo = [], rpm = [], inicio = [];
     for (const c of sesion.canciones) {
-        const f = factorCadencia(c.bpm), g = c.golpes, f0 = fase(g, c.entrada);
+        const f = factorCadencia(c), g = c.golpes, f0 = fase(g, c.entrada);
         const n = Math.max(1, Math.round((fase(g, c.salida) - f0) * f));
         inicio.push(esfuerzo.length);
         for (let j = 0, k = 0; j < n; j++) {
@@ -84,7 +84,7 @@ function trazarViaje(sesion) {
 
 // Pedaladas recorridas en el instante t de una canción de la sesión.
 function pedalada(traza, c, indice, t) {
-    return Math.max(0, traza.inicio[indice] + (fase(c.golpes, t) - fase(c.golpes, c.entrada)) * factorCadencia(c.bpm));
+    return Math.max(0, traza.inicio[indice] + (fase(c.golpes, t) - fase(c.golpes, c.entrada)) * factorCadencia(c));
 }
 
 function crearViaje(lienzo) {

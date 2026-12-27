@@ -2,8 +2,8 @@
 
 // Comprueba el generador con bibliotecas inventadas y todas las combinaciones de ajustes:
 //   node pruebas-sesion.js
-const { generarSesion, RETOQUE } = require('./sesion.js');
-const { cadencia } = require('./mezclador.js');
+const { generarSesion, cadenciaBaja, RETOQUE } = require('./sesion.js');
+const { cadencia, otraCadencia } = require('./mezclador.js');
 
 let s = 11;
 const azar = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -70,6 +70,30 @@ for (const tam of [1, 4, 12, 40]) {
     const pocas = generarSesion([...bib.slice(0, 4), larga], { minutos: 20, intensidad: 3, recuperacion: 1, terreno: 'mixto', semilla: 1, pedaladas: 8 });
     mal(pocas.canciones.every(c => (c.salida - c.entrada) / c.tempo < 0.4 * pocas.dur), 'una canción se come la sesión', {});
     mal(veces <= 3, `usa la larga irregular ${veces} de 20 veces`, {});
+}
+// Cadencia: un golpe por pierna desde 100 BPM, aviso si no se llega a 60 RPM y posibilidad de elegir.
+{
+    const r = (bpm, vueltas) => cadencia({ bpm, vueltas });
+    mal(r(84.5) === 84.5 && r(94) === 94 && r(99.9) === 99.9 && r(100) === 50 && r(106) === 53 && r(169) === 84.5 && r(204) === 51 && r(45) === 90, 'cadencia mal calculada', {});
+    mal([100, 106, 113].every(bpm => cadenciaBaja({ bpm })) && [62, 94, 99, 114, 117, 140, 199].every(bpm => !cadenciaBaja({ bpm })), 'aviso de cadencia baja donde no toca', {});
+    for (let bpm = 45; bpm <= 220; bpm += 0.5) {
+        const o = otraCadencia({ bpm });
+        if (!o) { mal(r(bpm) > 60 && r(bpm) < 90, `sin alternativa a ${bpm}`, {}); continue; }
+        const v = otraCadencia({ bpm, vueltas: o.vueltas });
+        mal(o.rpm >= 45 && o.rpm <= 120 && r(bpm, o.vueltas) === o.rpm && v && v.rpm === r(bpm), `no se puede ir y volver a ${bpm}`, {});
+    }
+    // Con música de sobra, una canción de 106 BPM no entra; si hace falta, entra, pero no para empezar.
+    const bib = Array.from({ length: 9 }, (_, i) => ({ ...cancion(i * 6 + 1), bpm: 128 + i * 6, estable: 1 })), lenta = { ...cancion(1), nombre: 'lenta', bpm: 106, estable: 1 };
+    lenta.energia.viveza = -40;      // la más tranquila: sin la regla abriría la sesión
+    let dentro = 0, abre = 0;
+    for (let semilla = 1; semilla <= 20; semilla++) for (const terreno of ['llano', 'mixto', 'escalada']) {
+        const de = (b, minutos) => generarSesion(b, { minutos, intensidad: 3, recuperacion: 1, terreno, semilla, pedaladas: 8 }).canciones.map(c => c.nombre);
+        dentro += de([...bib, lenta], 20).includes('lenta');
+        abre += de([...bib.slice(0, 5), lenta], 60)[0] === 'lenta';
+    }
+    mal(dentro <= 3, `usa la de cadencia baja ${dentro} de 60 veces`, {});
+    mal(abre === 0, `abre con la de cadencia baja ${abre} de 60 veces`, {});
+    console.log(`Cadencia baja: entra ${dentro} de 60 veces si sobra música y abre ${abre} de 60 si falta`);
 }
 console.log(`${casos} sesiones, ${fallos} fallos. Fundidos a compás: ${Math.round(100 * casadas / uniones)} %. Lo más lento: ${Math.round(peorMs)} ms`);
 process.exit(fallos ? 1 : 0);

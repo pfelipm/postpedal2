@@ -62,6 +62,16 @@ const limpia = rehacerSesion(doc, con(() => ({ corregida: false, bpm: 100, golpe
 mal(limpia.canciones[j].corregida && limpia.canciones[j].golpes.length > 50 && Math.abs(limpia.canciones[j].bpm - base.canciones[j].bpm) < 0.001, 'no aplica el pulso corregido');
 mal(propia.canciones[j].golpes.length === 3, 'pisa la corrección propia');
 
+// La cadencia elegida viaja con la sesión, también si la otra copia tiene el pulso contado al doble, y la de aquí manda.
+const alDoble = generarSesion(bib.map(c => ({ ...c, vueltas: 1 })), op), dv = pasar(alDoble), rv = (f = () => ({})) => rehacerSesion(dv, emparejar(dv, bib.map(c => ({ ...c, ...f(c) }))));
+const rpms = s => s.tramos.map(t => t.rpm).join();
+mal(rpms(rv()) === rpms(alDoble) && rpms(alDoble) !== rpms(base), 'no recupera la cadencia elegida');
+mal(rpms(rv(c => ({ corregida: true, bpm: c.bpm * 2 }))) === rpms(alDoble), 'cambia la cadencia si el pulso está al doble');
+mal(rv(() => ({ vueltas: 0.5 })).canciones.every(c => c.vueltas === 0.5), 'pisa la cadencia elegida aquí');
+const vieja = copia(sesionADoc(base));
+vieja.canciones.forEach(x => delete x.cadencia);
+mal(rpms((d => rehacerSesion(d, emparejar(d, bib)))(leerSesion(JSON.stringify(vieja), C))) === rpms(base), 'no abre una sesión sin cadencia');
+
 // Archivos ajenos, estropeados o malintencionados: siempre un aviso claro, nunca una sesión rota.
 const rechaza = (texto, que, motivo = /dañado/) => { try { leerSesion(texto, C); mal(false, `acepta ${que}`); } catch (e) { mal(motivo.test(e.message), `${que}: ${e.message}`); } };
 const bg = sesionADoc(generarSesionMusical(op, C)), bp = sesionADoc(base);

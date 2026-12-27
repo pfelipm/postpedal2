@@ -23,7 +23,7 @@ function resistencia(esfuerzo, rpm) {
     return { v, texto };
 }
 
-const TERRENOS = { llano: [80, 104], mixto: [57, 104], escalada: [57, 74] };
+const TERRENOS = { llano: [80, 104], mixto: [60, 104], escalada: [60, 74] };
 const RETOQUE = 0.06;      // cambio de tempo máximo que aplica el generador
 const MIN_TRAMO = 25;      // segundos
 
@@ -48,13 +48,18 @@ function tempoPara(c, terreno) {
     return limitar(limitar(n, a, b) / n, 1 - RETOQUE, 1 + RETOQUE);
 }
 
+// Entre unos 100 y 113 BPM no hay cadencia cómoda: a vuelta por golpe se va muy rápido y a media no se
+// llega a 60 RPM ni con el retoque. Esas canciones valen para subir, pero solo se usan si faltan otras.
+const RPM_MIN = 60;
+const cadenciaBaja = c => cadencia(c) * (1 + RETOQUE) < RPM_MIN;
+
 const util = c => c.energia.fin - c.energia.inicio;
 
 // Reordena por mejora progresiva (recocido simulado) y se queda con lo que cabe en el tiempo.
 function elegir(biblioteca, op, azar) {
     const orden = [...biblioteca].sort((a, b) => a.energia.viveza - b.energia.viveza);
     const rango = new Map(orden.map((c, i) => [c, orden.length > 1 ? i / (orden.length - 1) : 0.5]));
-    const total = op.minutos * 60, reserva = op.pedaladas * 60 / 55 + 5;
+    const total = op.minutos * 60, reserva = op.pedaladas * 60 / 50 + 5;
     // Ninguna canción cuenta por más del 30 % de la sesión: las larguísimas se recortan.
     const dur = new Map(biblioteca.map(c => [c, Math.min(util(c) / tempoPara(c, op.terreno), total * 0.3)]));
     const fuera = new Map(biblioteca.map(c => {
@@ -76,6 +81,7 @@ function elegir(biblioteca, op, azar) {
             s += Math.abs(rango.get(c) - forma((acum + d / 2) / real, op.minutos, op.recuperacion)) * 1.6 * d / real * k;
             s += Math.min(1, fuera.get(c) * 6);
             if (!pulsoFirme(c)) s += 0.6;
+            if (cadenciaBaja(c)) s += i ? 1 : 3;      // y menos aún para empezar
             // «Otra mezcla»: repetir canción en el mismo puesto que en las anteriores cuesta.
             for (const previa of op.evitar || []) if (previa[i] === c.nombre) s += 0.35;
             acum += d;
@@ -234,4 +240,4 @@ function resumirSesion(op, canciones, t) {
     };
 }
 
-if (typeof module !== 'undefined') module.exports = { azarCon, generarSesion, resumirSesion, resistencia, zona, indiceZona, ZONAS, TERRENOS, RETOQUE };
+if (typeof module !== 'undefined') module.exports = { azarCon, generarSesion, resumirSesion, resistencia, zona, indiceZona, cadenciaBaja, ZONAS, TERRENOS, RETOQUE };

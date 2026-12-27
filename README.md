@@ -39,6 +39,7 @@ Lo primero que pensé fue abrir [PostPedal](https://github.com/pfelipm/postpedal
 - **Todo ocurre en el navegador.** Las canciones se analizan y se guardan en el dispositivo. No hay costes ni servidores que mantener.
 - **Sin IA generativa en la app.** Servicios como Lyria o Suno tienen coste y espera. La música generada sale de reglas, melodías escritas y síntesis: fórmulas, sin grabaciones.
 - **Las canciones apenas se tocan.** El tempo se retoca un 6 % como máximo. Lo que hace el trabajo es elegir bien las canciones y su orden.
+- **Un golpe de música por pierna.** La cadencia es la mitad del tempo desde 100 BPM; por debajo, una vuelta entera por golpe. Si una canción se queda por debajo de 60 RPM incluso con el retoque, la app avisa y solo la usa si faltan otras. En «Revisar» se puede cambiar al doble o a la mitad.
 - **Fundir a compás solo cuando va a sonar bien.** Si los tempos se alejan más de un 8 % o el pulso es irregular, el fundido es simple.
 - **La dureza son tres controles:** intensidad, recuperación entre esfuerzos y terreno.
 - **Sin fricción de formatos.** Admite FLAC, MP3, M4A, OGG y WAV. Incluye un lector propio de ALAC (M4A sin pérdidas), que Chrome no sabe abrir.
@@ -66,7 +67,7 @@ El estilo es electrónica con *crescendo* de postrock.
 | | Qué guarda | Qué hace falta para abrirla |
 |---|---|---|
 | **Música generada** | Los ajustes y la receta de cada pieza | Solo el archivo: la app vuelve a componer la música |
-| **Tu música** | Nombre, tamaño y duración de cada canción, puntos de entrada y salida, tempo, esfuerzos y pulsos corregidos | El archivo y las canciones |
+| **Tu música** | Nombre, tamaño y duración de cada canción, puntos de entrada y salida, tempo, cadencia, esfuerzos y pulsos corregidos | El archivo y las canciones |
 
 Con tu música, la app busca primero las canciones en la biblioteca del navegador. Si falta alguna, dice cuál y permite añadirla, elegir una carpeta entera en el ordenador (solo coge las que necesita) o pedalear sin ella. También se pueden elegir a la vez el archivo de la sesión y sus canciones. Reconoce una canción aunque hayas cambiado su nombre o la tengas en otro formato, siempre que dure lo mismo.
 

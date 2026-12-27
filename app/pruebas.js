@@ -63,7 +63,7 @@ const casos = [
     ['Ruido alto 136', { bpm: 136, patron: rock, ruido: 0.12, colchon: 0.25 }]
 ];
 
-const cadencia = b => { while (b >= 110) b /= 2; while (b < 55) b *= 2; return b; };
+const cadencia = b => { while (b >= 100) b /= 2; while (b < 50) b *= 2; return b; };
 let fallos = 0;
 for (const [nombre, o] of casos) {
     const { x, verdad } = pista(o);
