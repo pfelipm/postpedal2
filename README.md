@@ -47,6 +47,8 @@ Lo primero que pensé fue abrir [PostPedal](https://github.com/pfelipm/postpedal
 - **La música generada se calcula antes de empezar,** para que nada pueda fallar a mitad de sesión.
 - **Cada sesión generada es distinta y repetible.** Una semilla elige melodía, acordes, tonalidad, arpegio, bajo y batería de cada pieza. «Otra mezcla» cambia la semilla; con la misma sale la misma música.
 - **Las sesiones se guardan resueltas.** El archivo lleva el resultado, no solo los ajustes, para que salga igual aunque cambien la biblioteca o el generador.
+- **Un resumen sin inventar nada.** Al terminar se ven el tiempo, el esfuerzo, las zonas y las canciones, contando solo lo que ha sonado. Son los datos de la sesión propuesta: sin sensores no hay vatios ni calorías.
+- **Las carátulas salen de los propios archivos.** No se buscan en internet, para no enviar a nadie qué escuchas. Si una canción no la lleva dentro, la app la dibuja con sus esfuerzos.
 - **Sin dependencias ni compilación.** JavaScript a secas.
 
 ## Cómo se compone la música
@@ -125,6 +127,8 @@ Por eso la música la aporta cada cual, o la compone la app.
 | `app/taller.js` | Compone varias piezas a la vez en segundo plano y las comprime |
 | `app/archivo.js` | Convierte sesiones en archivos JSON, los revisa al abrirlos y empareja sus canciones con la biblioteca |
 | `app/almacen.js` | Guarda la biblioteca y la última sesión compuesta en el navegador |
+| `app/resumen.js` | Apunta lo que va sonando y calcula el resumen final |
+| `app/caratula.js` | Lee título, artista y carátula de MP3, FLAC y M4A, y dibuja la que falte |
 | `app/ejemplo.js` | Pistas sintéticas para probar la app sin música |
 
 ## Probarlo
@@ -136,7 +140,7 @@ python3 -m http.server 8123 --directory app
 Después, abre <http://localhost:8123>. Las pruebas se ejecutan con Node:
 
 ```bash
-node app/pruebas.js && node app/pruebas-sesion.js && node app/pruebas-puestos.js && node app/pruebas-guion.js && node app/pruebas-archivo.js
+node app/pruebas.js && node app/pruebas-sesion.js && node app/pruebas-puestos.js && node app/pruebas-guion.js && node app/pruebas-archivo.js && node app/pruebas-resumen.js
 ```
 
 Cada subida a `main` pasa las pruebas y publica la carpeta `app/` en GitHub Pages.

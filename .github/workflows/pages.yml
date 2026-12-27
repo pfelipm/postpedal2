@@ -30,6 +30,7 @@ jobs:
           node app/pruebas-puestos.js
           node app/pruebas-guion.js
           node app/pruebas-archivo.js
+          node app/pruebas-resumen.js
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

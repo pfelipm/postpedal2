@@ -16,6 +16,8 @@
     let fuente = 'propia';    // o 'generada'
     let viaje = null, traza = null, en3d = false, antes3d = 0;
     let escucha = null;       // pieza que se está preescuchando: { i, tirando }
+    let cuaderno = null;      // lo que va sonando mientras se pedalea, para el resumen
+    let resumen = null;       // resumen en pantalla
     let obra = null;          // composición en curso: { taller, avance }
     let abierta = null;       // sesión leída de un archivo: { nombre, doc, clave, parejas }
     const compositor = crearCompositor();
@@ -569,6 +571,8 @@
         mz.clic = false;
         mz.pedaladas = sesion.op.pedaladas;
         pedaleando = true;
+        cuaderno = crearCuaderno();
+        $('balance').hidden = true;
         // Una copia: saltar canción cambia la salida y no debe alterar la propuesta.
         mz.lista = sesion.canciones.map(c => ({ ...c, preparando: null }));
         $('preparar').hidden = true;
@@ -583,20 +587,87 @@
         } catch { terminar(); decir('No se ha podido iniciar la música. Toca otra vez «A pedalear».'); }
     }
 
+    function anotar() { if (pedaleando && mz.actual) { const { cancion, t } = mz.visible; cuaderno.anotar(cancion, t); } }
+    setInterval(anotar, 500);
+
     function terminar() {
+        anotar();
         pedaleando = false;
+        resumen = resumirPedaleo(sesion.op, cuaderno.leer());
+        if (resumen && resumen.dur < MINIMO_RESUMEN) resumen = null;
         mz.parar();
         mz.lista.forEach(soltar);
         mz.lista = [];
         sesion.canciones.forEach(c => { c.url = null; });
         $('pedaleo').hidden = true;
         poner3d(false);
-        $('preparar').hidden = false;
         soltarPantalla();
+        const prevista = sesion.dur;
         proponer();
+        if (resumen) mostrarResumen(prevista); else $('preparar').hidden = false;
     }
 
     mz.alAcabar = () => { callar(); if (pedaleando) { terminar(); decir('Sesión terminada. ¡Buen trabajo!'); } };
+
+    // --- Resumen al terminar ---
+
+    function mostrarResumen(prevista) {
+        const r = resumen, n = r.canciones.length, duro = r.zonas[3] + r.zonas[4], mayor = Math.max(...r.zonas);
+        const que = `${n} ${r.generada ? n === 1 ? 'pieza' : 'piezas' : n === 1 ? 'canción' : 'canciones'}`;
+        $('preparar').hidden = true;
+        $('balance').hidden = false;
+        // Los fundidos se solapan, así que una sesión completa puede quedarse unos segundos por debajo.
+        $('hecho').textContent = r.dur > prevista - 30 ? `Sesión completa, con ${que}.` : `Has pedaleado ${mmss(r.dur)} de los ${mmss(prevista)} previstos, con ${que}.`;
+        $('datos').replaceChildren(...[
+            [mmss(r.dur), 'pedaleando'], [`${r.media}\u00a0%`, 'de esfuerzo medio'], [mmss(duro), 'en zonas 4 y 5'], [(Math.round(r.pedaladas / 10) * 10).toLocaleString('es'), 'pedaladas aprox.']
+        ].map(([v, t]) => el('li', {}, el('b', { className: 'num', textContent: v }), el('span', { className: 'gris', textContent: t }))));
+        $('perfil').setAttribute('aria-label', `Perfil de lo pedaleado: ${mmss(r.dur)} al ${r.media} % de media`);
+        dibujar($('perfil'), r);
+        $('zonas').replaceChildren(...ZONAS.map((z, i) => el('li', { className: r.zonas[i] ? '' : 'gris' },
+            el('span', {}, `Zona ${i + 1} `, el('span', { className: 'gris', textContent: z.texto })),
+            el('i', { style: `--l:${r.zonas[i] / mayor};--c:${z.color}` }),
+            el('b', { className: 'num', textContent: mmss(r.zonas[i]) }))));
+        $('sonado').replaceChildren(...r.canciones.map((c, i) => {
+            const v = r.generada ? c.tramos.flatMap(x => x.rpm).map(Math.round) : [Math.round(cadencia(c) * c.tempo)], a = Math.min(...v), b = Math.max(...v);
+            const final = c.puesto === 'final' && i < n - 1;
+            return el('li', {}, el('canvas', { width: 168, height: 168, attrs: { 'aria-hidden': true } }),
+                el('div', {}, el('b', { textContent: c.nombre }), el('span', { className: 'gris', textContent: r.generada ? c.papel : '' }), ...(final ? [el('span', { className: 'final', textContent: 'Gran final' })] : [])),
+                el('div', { className: 'num' }, el('b', { textContent: `${a === b ? a : `${a}-${b}`} RPM` }), el('span', { className: 'gris', textContent: mmss(c.t0) })));
+        }));
+        $('guardar-hecha').hidden = $('guardar').hidden;
+        scrollTo(0, 0);
+        $('balance-titulo').focus({ preventScroll: true });
+        vestir(r);
+    }
+    // Primero salen las carátulas dibujadas; las de los archivos van llegando de una en una.
+    async function vestir(r) {
+        const filas = [...$('sonado').children];
+        r.canciones.forEach((c, i) => dibujarCaratula(filas[i].firstChild.getContext('2d'), 168, c));
+        if (r.generada) return;
+        for (const [i, c] of r.canciones.entries()) {
+            const { titulo, artista, imagen } = await leerEtiquetas(c.archivo);
+            if (r !== resumen) return;
+            const [titular, quien] = filas[i].children[1].children;
+            if (titulo) titular.textContent = titulo;
+            quien.textContent = artista;
+            try {
+                const im = imagen && await createImageBitmap(imagen), g = filas[i].firstChild.getContext('2d');
+                if (!im) continue;
+                const e = 168 / Math.min(im.width, im.height);
+                g.imageSmoothingQuality = 'high';
+                g.drawImage(im, (168 - im.width * e) / 2, (168 - im.height * e) / 2, im.width * e, im.height * e);
+                im.close();
+            } catch { /* Imagen estropeada: se queda la dibujada. */ }
+        }
+    }
+    function cerrarResumen() {
+        resumen = null;
+        $('balance').hidden = true;
+        $('preparar').hidden = false;
+        decir('');
+        pintar();
+        scrollTo(0, 0);
+    }
 
     function situacion() {
         const v = mz.visible, c = v.cancion;
@@ -677,6 +748,7 @@
 
     mz.alCambiar = () => {
         if (!pedaleando) return;
+        anotar();
         // Se prepara la canción siguiente y se libera la que ya no hace falta.
         if (mz.indice >= 0) {
             asegurar(mz.indice + 1).then(pintarPedaleo).catch(() => { mz.lista.splice(mz.indice + 1, 1); });
@@ -733,8 +805,11 @@
     $('ver3d').onclick = () => { en3d = !en3d; poner3d(en3d); recordar(); pintarPedaleo(); };
     $('pausa').onclick = () => mz.alternar();
     $('salta').onclick = () => { mz.saltar(); pintarPedaleo(); };
-    $('fin').onclick = terminar;
-    addEventListener('resize', () => { if (pedaleando) { pintarPedaleo(); if (!mz.sonando) viajar(performance.now()); } else if (sesion) dibujar($('plan'), sesion); });
+    $('fin').onclick = () => terminar();
+    $('volver').onclick = cerrarResumen;
+    $('repetir').onclick = () => { resumen = null; empezar(); };
+    $('guardar-hecha').onclick = guardarSesion;
+    addEventListener('resize', () => { if (pedaleando) { pintarPedaleo(); if (!mz.sonando) viajar(performance.now()); } else if (resumen) dibujar($('perfil'), resumen); else if (sesion) dibujar($('plan'), sesion); });
 
     (async () => {
         // La pantalla no espera al almacén más de un segundo; si responde tarde, la música se suma entonces.
