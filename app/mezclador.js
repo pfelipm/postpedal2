@@ -73,6 +73,7 @@ class Mezclador {
         this.alCambiar = () => { };
         this.alAcabar = () => { };
         this.registro = [];
+        this.reintentos = 0;
     }
 
     // Debe llamarse desde un toque del usuario.
@@ -161,7 +162,7 @@ class Mezclador {
         } else {
             await this.ctx.resume();
             await this.plato.el.play();
-            if (this.trans) await this.otro.el.play();
+            if (this.trans) this.otro.el.play().catch(() => { });      // si no arranca, no debe frenar a la que suena
             this.sonando = true;
         }
         this.alCambiar();
@@ -225,12 +226,37 @@ class Mezclador {
         const plan = planTransicion(a, b);
         plan.casa = plan.casa && this.casar;
         if (!plan.casa) plan.ritmo = b.tempo;
-        this.trans = { plan, estado: 'previo', b };
+        this.trans = { plan, estado: 'previo', b, intentos: 0 };
         this.fijar(this.otro.vol.gain, 0);
         this.fijar(this.otro.graves.gain, plan.casa ? -16 : 0);
-        this.poner(this.otro, b, (b.entrada ?? b.energia.inicio) - PREVIO * plan.ritmo, plan.ritmo);
-        this.otro.el.play().catch(() => this.cancelar());
+        this.arrancarEntrante();
         this.alCambiar();
+    }
+
+    arrancarEntrante() {
+        const t = this.trans, { plan, b, intentos } = t;
+        t.desde = this.ctx.currentTime;
+        t.espera = Math.min(6 + 2 * intentos, 10);
+        this.poner(this.otro, b, (b.entrada ?? b.energia.inicio) - PREVIO * plan.ritmo, plan.ritmo);
+        // Si el navegador se niega, no hace falta esperar tanto para volver a intentarlo.
+        this.otro.el.play().catch(() => { if (this.trans === t && t.intentos === intentos) t.espera = 1; });
+    }
+
+    get entranteLista() {
+        const { el } = this.otro;
+        return !el.paused && !el.seeking && el.readyState >= 3 && el.currentTime > 0;
+    }
+
+    // A veces una canción no arranca. Mientras tanto sigue sonando la anterior, y aquí se vuelve a intentar:
+    // primero tal cual y después cargándola de nuevo, cada vez con algo más de paciencia.
+    vigilarEntrante() {
+        const t = this.trans;
+        if (this.ctx.currentTime - t.desde < t.espera) return;
+        t.intentos++;
+        this.reintentos++;
+        this.otro.el.pause();
+        if (t.intentos > 1) this.otro.url = null;
+        this.arrancarEntrante();
     }
 
     fundir() {
@@ -275,7 +301,19 @@ class Mezclador {
 
     alTerminar(p) {
         if (p !== this.plato || !this.sonando) return;
-        if (this.trans) {
+        if (this.trans && this.trans.estado === 'previo' && !this.entranteLista) {
+            // Se acabó la canción y la siguiente sigue sin arrancar: se prueba en este plato, que sí funcionaba.
+            // Si tampoco, se descarta y entra la que venga detrás.
+            const i = this.indice + 1;
+            this.reintentos++;
+            Promise.race([this.tocar(i), new Promise((_, no) => setTimeout(no, 5000))]).catch(() => {
+                if (!this.sonando || this.indice !== i || !p.el.paused && p.el.currentTime > 0 && p.el.readyState >= 3) return;
+                this.lista.splice(i, 1);
+                this.indice = i - 1;
+                this.alCambiar();
+                this.alTerminar(p);
+            });
+        } else if (this.trans) {
             if (this.trans.estado === 'previo') this.fundir();
             this.terminarFundido();
         } else if (this.siguiente) this.tocar(this.indice + 1);
@@ -321,7 +359,9 @@ class Mezclador {
             }
         } else {
             const { plan, estado } = this.trans;
-            const listo = !B.el.paused && !B.el.seeking && B.el.readyState >= 3 && B.el.currentTime > 0;
+            const listo = this.entranteLista, b = this.trans.b;
+            // Tras un reintento hay que darle el mismo rato en silencio para cuadrarse.
+            const cuadrada = !this.trans.intentos || B.el.currentTime >= (b.entrada ?? b.energia.inicio) - 0.2;
             if (plan.casa && listo) {
                 // En silencio se corrige con decisión; al oírse, con retoques imperceptibles.
                 const d = this.desfase(), tope = estado === 'previo' ? 0.3 : 0.02;
@@ -330,7 +370,9 @@ class Mezclador {
                 this.trans.d = d;
                 if (estado === 'fundido') this.trans.errores.push(d);
             }
-            if (estado === 'previo' && t >= this.puntoSalida() && listo) this.fundir();
+            if (listo) this.trans.desde = this.ctx.currentTime;
+            if (estado === 'previo' && !listo) this.vigilarEntrante();
+            else if (estado === 'previo' && t >= this.puntoSalida() && cuadrada) this.fundir();
             else if (estado === 'fundido' && this.ctx.currentTime >= this.trans.fin) this.terminarFundido();
         }
         if (this.clic) this.programarClics();

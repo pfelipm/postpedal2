@@ -26,6 +26,7 @@ jobs:
       - name: Pruebas
         run: |
           node app/pruebas.js
+          node app/pruebas-mezclador.js
           node app/pruebas-sesion.js
           node app/pruebas-puestos.js
           node app/pruebas-guion.js

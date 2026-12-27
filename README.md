@@ -118,7 +118,7 @@ Por eso la música la aporta cada cual, o la compone la app.
 | `app/analisis.js` | Detecta el pulso, el tempo y la curva de energía de una canción |
 | `app/alac.js` | Lee M4A sin pérdidas |
 | `app/sesion.js` | Elige y ordena canciones, y saca de ellas el entrenamiento |
-| `app/mezclador.js` | Reproductor de dos platos: ajusta el tempo y funde a compás |
+| `app/mezclador.js` | Reproductor de dos platos: ajusta el tempo, funde a compás y reintenta si una canción no arranca |
 | `app/guion.js` | Convierte los ajustes en una sesión de piezas por componer |
 | `app/titulos.js` | Los 500 títulos de las piezas generadas |
 | `app/compositor.js` | Escribe la partitura de cada pieza y la sintetiza |
@@ -140,7 +140,7 @@ python3 -m http.server 8123 --directory app
 Después, abre <http://localhost:8123>. Las pruebas se ejecutan con Node:
 
 ```bash
-node app/pruebas.js && node app/pruebas-sesion.js && node app/pruebas-puestos.js && node app/pruebas-guion.js && node app/pruebas-archivo.js && node app/pruebas-resumen.js
+node app/pruebas.js && node app/pruebas-mezclador.js && node app/pruebas-sesion.js && node app/pruebas-puestos.js && node app/pruebas-guion.js && node app/pruebas-archivo.js && node app/pruebas-resumen.js
 ```
 
 Cada subida a `main` pasa las pruebas y publica la carpeta `app/` en GitHub Pages.
