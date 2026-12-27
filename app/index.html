@@ -96,7 +96,9 @@ ol{list-style:none;margin:0;padding:0}
 #pedaleo{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;max-width:860px;margin:auto;padding:12px 16px 18px;text-align:center}
 #arriba{display:grid;grid-template-columns:minmax(0,1fr) auto auto minmax(0,1fr);align-items:center;gap:8px;font-weight:700;font-size:18px}
 #arriba #cancion{text-align:left}
-#arriba #total{text-align:right}
+#arriba #total{text-align:right;font-size:clamp(28px,8vw,42px);font-weight:900;line-height:1;letter-spacing:-.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
+#total span{font-size:18px;font-weight:700;letter-spacing:0;color:var(--gris)}
+#total .corto{font-size:.8em}
 #total .corto{display:none}
 #arriba .corta{color:var(--gris)}
 #centro{flex:1;display:flex;flex-direction:column;justify-content:center;padding:6px 0}
@@ -151,11 +153,11 @@ html:has(dialog[open]){overflow:hidden}
 .v3d #centro>div:nth-child(2){text-align:right}
 .v3d #resis{font-size:17px}
 .v3d #centro>div:last-child{grid-column:1/-1;grid-row:3}
-.v3d #arriba .corta,.v3d #unidad{color:#cbd5e1}
+.v3d #arriba .corta,.v3d #total span,.v3d #unidad{color:#cbd5e1}
 [hidden]{display:none!important}
 @media(max-width:480px){#arriba{grid-template-columns:minmax(0,1fr) auto auto auto}#total .largo{position:absolute;clip-path:inset(50%)}#total .corto{display:inline}}
 @media(prefers-reduced-motion:reduce){#rpm{transform:none!important}.ala i{animation:none}}
-@media(orientation:landscape) and (max-height:520px){#pedaleo{padding:8px 16px}#centro{display:grid;grid-template-columns:1fr 1fr;align-items:center;column-gap:20px}#rpm{font-size:min(52vh,30vw)}#cifra{grid-row:1/3}.v3d #centro{grid-template:1fr auto/auto minmax(0,1fr)}.v3d #rpm{font-size:min(30vh,18vw)}.v3d #cifra{grid-row:auto}.v3d #centro>div:last-child{grid-row:2}.v3d #pedaleo::before{height:120px}.v3d #pedaleo::after{height:150px}#pedaleo canvas{height:48px;margin:8px 0}#mandos button,#pausa{min-height:46px}}
+@media(orientation:landscape) and (max-height:520px){#pedaleo{padding:8px 16px}#arriba #total{font-size:32px}#centro{display:grid;grid-template-columns:1fr 1fr;align-items:center;column-gap:20px}#rpm{font-size:min(52vh,30vw)}#cifra{grid-row:1/3}.v3d #centro{grid-template:1fr auto/auto minmax(0,1fr)}.v3d #rpm{font-size:min(30vh,18vw)}.v3d #cifra{grid-row:auto}.v3d #centro>div:last-child{grid-row:2}.v3d #pedaleo::before{height:120px}.v3d #pedaleo::after{height:150px}#pedaleo canvas{height:48px;margin:8px 0}#mandos button,#pausa{min-height:46px}}
 </style>
 </head>
 <body>
