@@ -1,4 +1,4 @@
-# Con cada subida a main: pasa las pruebas y, si van bien, publica la carpeta app/ en GitHub Pages.
+# Con cada subida a main: apunta la versión, pasa las pruebas y, si van bien, publica la carpeta app/ en GitHub Pages.
 name: Publicar
 
 on:
@@ -23,9 +23,11 @@ jobs:
       url: ${{ steps.publicacion.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+      # Sin versión nueva en sw.js, quien tenga la app instalada no se enteraría del cambio.
+      - name: Versión
+        run: node app/pruebas-version.js --sellar
       - name: Pruebas
         run: |
-          node app/pruebas-version.js
           node app/pruebas.js
           node app/pruebas-mezclador.js
           node app/pruebas-sesion.js

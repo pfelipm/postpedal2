@@ -153,15 +153,9 @@ Después, abre <http://localhost:8123>. Las pruebas se ejecutan con Node:
 node app/pruebas-version.js && node app/pruebas.js && node app/pruebas-mezclador.js && node app/pruebas-sesion.js && node app/pruebas-puestos.js && node app/pruebas-guion.js && node app/pruebas-archivo.js && node app/pruebas-resumen.js
 ```
 
-Después de cambiar algo en `app/`, hay que apuntar la versión nueva. Sin eso las pruebas fallan, porque nadie recibiría el aviso de actualización:
+Cada subida a `main` apunta la versión en `app/sw.js`, pasa las pruebas y publica la carpeta `app/` en GitHub Pages. Con esa versión, las apps ya instaladas saben que hay algo nuevo.
 
-```bash
-node app/pruebas-version.js --sellar
-```
-
-En local, el modo sin conexión está apagado para no servir archivos viejos. Se activa abriendo <http://localhost:8123/?pwa>.
-
-Cada subida a `main` pasa las pruebas y publica la carpeta `app/` en GitHub Pages.
+En local, el modo sin conexión está apagado para no servir archivos viejos. Para probarlo, ejecuta `node app/pruebas-version.js --sellar`, abre <http://localhost:8123/?pwa> y, al acabar, deja `app/sw.js` como estaba.
 
 ## Autoría
 

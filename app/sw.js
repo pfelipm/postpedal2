@@ -2,9 +2,9 @@
 
 // Guarda la app en el dispositivo para que funcione sin conexión. Una versión nueva se descarga aparte y espera:
 // solo entra al pulsar «Actualizar» o al volver a abrir la app, nunca a mitad de una sesión.
-// Estas dos líneas las escribe «node app/pruebas-version.js --sellar» cada vez que cambia algo.
-const VERSION = '29450eea2a';
-const ARCHIVOS = {"alac.js":"af9f4e95e324c990b7be","almacen.js":"536f82c7e37d6315bb93","analisis.js":"4db56bb6d894150eba43","app.js":"64b83e370a873f1e2292","archivo.js":"8cde2aafa2f96e1c4884","caratula.js":"f246d8c8f9299302474d","compositor.js":"98cd0f1dcf580d7c68fe","ejemplo.js":"185b9399d803d5049add","guion.js":"9d1c9ba6491d97ce035d","icono-180.png":"cef8dfe367cfaf4ca1d5","icono-512.png":"57c0d20238166270e424","icono.svg":"cbb26e7f385296d5f0ff","index.html":"0b3a0033196cca315fc4","instalar.js":"763220f30ca9338b9eb6","manifest.json":"757118713096b09dcc60","mezclador.js":"29761e7367aab7d3a358","pablo-pixel.webp":"3b7827dcd58983eb609c","pablo.webp":"e30480694206219c7821","resumen.js":"5afb6d80d0b48ad0bf31","sesion.js":"14e98749083370b4180d","taller.js":"d8d1cd24875eb4c49851","titulos.js":"d56514802fa0fe13a340","viaje.js":"00942a029261ffe7566c"};
+// Estas dos líneas las rellena GitHub justo antes de publicar, con «node app/pruebas-version.js --sellar».
+const VERSION = '';
+const ARCHIVOS = {};
 
 const ALMACEN = 'postpedal2-app-';
 
