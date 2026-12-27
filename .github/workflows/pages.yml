@@ -25,6 +25,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Pruebas
         run: |
+          node app/pruebas-version.js
           node app/pruebas.js
           node app/pruebas-mezclador.js
           node app/pruebas-sesion.js

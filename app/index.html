@@ -29,6 +29,7 @@ body{margin:0;background:var(--bg);color:var(--tinta);font:16px/1.5 system-ui,"N
 #preparar{max-width:860px;margin:auto;padding:18px 16px 56px}
 #titulo{display:flex;align-items:center;gap:8px;margin:0 0 14px}
 h1{display:flex;align-items:center;gap:10px;flex:1;font-size:22px;font-weight:900;letter-spacing:-.02em;line-height:1.1;margin:0}
+@media (max-width:359px){#titulo img{display:none}#titulo h1{font-size:19px}}
 h1 img{flex:none}
 .pantalla{flex:none;width:44px;padding:0}
 h2{font-size:20px;font-weight:800;margin:0}
@@ -45,6 +46,10 @@ input[type=file],.op input{position:absolute;opacity:0;width:1px;height:1px}
 .cabecera{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:34px 0 10px}
 canvas{display:block;width:100%}
 
+#novedad{display:flex;align-items:center;gap:12px;background:var(--sup);border-radius:16px;padding:8px 8px 8px 14px;margin-bottom:14px}
+#novedad p{flex:1;margin:0;font-weight:600}
+#novedad::before{content:"";flex:none;width:12px;height:12px;border-radius:50%;background:#22c55e}
+#novedad button{flex:none}
 #vacio{background:var(--sup);border-radius:22px;padding:26px 20px}
 #vacio h2{margin-bottom:8px}
 
@@ -153,6 +158,8 @@ ol{list-style:none;margin:0;padding:0}
 #aclara{margin-top:16px;font-size:15px}
 #pie{display:flex;gap:12px;align-items:center;margin-top:40px;padding-top:14px;border-top:1px solid var(--sup2);color:var(--gris);font-size:15px}
 #pie p{margin:0}
+#pie div{flex:1}
+#pie button{flex:none}
 #pie a,dialog a{color:var(--tinta)}
 #pie img{width:40px;height:40px;border-radius:50%;flex:none}
 dialog{--ala:clamp(20px,6vw,84px);width:min(800px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:0;overflow:hidden;border:1px solid var(--sup2);border-radius:22px;background:var(--sup);color:var(--tinta)}
@@ -199,6 +206,7 @@ html:has(dialog[open]){overflow:hidden}
 <body>
 <main id="preparar">
   <div id="titulo"><h1><img src="icono.svg" alt="" width="40" height="40">PostPedal 2</h1><button class="pantalla" aria-pressed="false" aria-label="Pantalla completa" title="Pantalla completa"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="acerca">Acerca de</button></div>
+  <div id="novedad" role="status" hidden><p>Hay una versión nueva<span id="sin-guardar"></span></p><button id="actualizar">Actualizar</button></div>
   <fieldset id="fuente"><legend class="oculta">Fuente de la música</legend><div class="ops">
     <label class="op"><input type="radio" name="fuente" value="propia">Tu música</label>
     <label class="op"><input type="radio" name="fuente" value="generada">Música generada</label>
@@ -266,6 +274,7 @@ html:has(dialog[open]){overflow:hidden}
       <p>Creado por <a href="https://github.com/pfelipm/postpedal2" target="_blank" rel="noopener">Pablo Felip</a></p>
       <p>Software libre con licencia <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">AGPL-3.0</a>, sin garantía.</p>
     </div>
+    <button id="instalar" hidden>Instalar</button>
   </footer>
 </main>
 
@@ -319,7 +328,10 @@ html:has(dialog[open]){overflow:hidden}
     <p>La cifra grande es la cadencia, en pedaladas por minuto. También ves el esfuerzo, la resistencia y lo que viene después. Son orientativos: manda tu cuerpo.</p>
     <p>Al terminar tienes un resumen con las zonas y lo que ha sonado. Las carátulas son las que llevan dentro tus archivos.</p>
     <p>El botón 3D convierte la sesión en un camino: cada aro que cruzas es una pedalada y su color, la zona que toca. Con esfuerzo es un túnel; al recuperar, se abre al cielo, y a veces cae algo. Gasta más batería.</p>
-    <p>El botón de las cuatro esquinas la pone a pantalla completa. En iPhone no aparece: allí, añade la página a la pantalla de inicio desde el menú Compartir.</p>
+    <p>El botón de las cuatro esquinas la pone a pantalla completa. En iPhone no aparece: allí, instala la app.</p>
+    <h3>Instalarla y usarla sin conexión</h3>
+    <p>Tras la primera visita, funciona sin conexión. Para tenerla como una app más, pulsa «Instalar» al pie de la página o búscalo en el menú del navegador. En iPhone, usa Compartir y «Añadir a pantalla de inicio»; hazlo antes de cargar tu música, porque allí no la comparte con Safari.</p>
+    <p>Cuando haya una versión nueva verás un aviso al abrir la app. Tú decides cuándo actualizar.</p>
     <h3>Si das clase</h3>
     <p>Puedes usarla en tus sesiones, también en un gimnasio. Es gratis, no pide cuenta y no sube nada a internet. Solo pido que se mantenga el crédito.</p>
     <div id="autor">
@@ -352,5 +364,6 @@ html:has(dialog[open]){overflow:hidden}
 <script src="ejemplo.js"></script>
 <script src="viaje.js"></script>
 <script src="app.js"></script>
+<script src="instalar.js"></script>
 </body>
 </html>

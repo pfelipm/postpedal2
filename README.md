@@ -8,12 +8,19 @@
 
 > Estado: en desarrollo. Los dos modos funcionan; falta rodarlos en móviles y en clase.
 
-<p align="center">
-  <img src="imagenes/sesion.webp" alt="Lista de piezas generadas, con una de ellas sonando" width="24%">
-  <img src="imagenes/pedaleo.webp" alt="Pantalla de pedaleo: 92 RPM en zona 5" width="24%">
-  <img src="imagenes/tunel.webp" alt="Viaje 3D: túnel rojo durante un ataque" width="24%">
-  <img src="imagenes/valle.webp" alt="Viaje 3D: valle azul de recuperación con un cometa y un meteorito" width="24%">
-</p>
+<table>
+  <tr><th width="33%">Prepara</th><th width="33%">Pedalea</th><th width="33%">Repasa</th></tr>
+  <tr>
+    <td><img src="imagenes/claves.webp" alt="Canciones clave: con cuál abrir, cuál es el gran final y con cuál cerrar, sobre el perfil de la sesión"></td>
+    <td><img src="imagenes/pedaleo.webp" alt="Pantalla de pedaleo: 92 RPM en zona 5"></td>
+    <td><img src="imagenes/resumen.webp" alt="Resumen al terminar: tiempo, esfuerzo medio, zonas y pedaladas"></td>
+  </tr>
+  <tr>
+    <td><img src="imagenes/sesion.webp" alt="Lista de piezas generadas, con una de ellas sonando"></td>
+    <td><img src="imagenes/tunel.webp" alt="Viaje 3D: túnel rojo durante un ataque"></td>
+    <td><img src="imagenes/sonado.webp" alt="Lista de canciones que han sonado, con sus carátulas"></td>
+  </tr>
+</table>
 
 ## La chispa
 
@@ -48,7 +55,8 @@ Lo primero que pensé fue abrir [PostPedal](https://github.com/pfelipm/postpedal
 - **Cada sesión generada es distinta y repetible.** Una semilla elige melodía, acordes, tonalidad, arpegio, bajo y batería de cada pieza. «Otra mezcla» cambia la semilla; con la misma sale la misma música.
 - **Las sesiones se guardan resueltas.** El archivo lleva el resultado, no solo los ajustes, para que salga igual aunque cambien la biblioteca o el generador.
 - **Un resumen sin inventar nada.** Al terminar se ven el tiempo, el esfuerzo, las zonas y las canciones, contando solo lo que ha sonado. Son los datos de la sesión propuesta: sin sensores no hay vatios ni calorías.
-- **Las carátulas salen de los propios archivos.** No se buscan en internet, para no enviar a nadie qué escuchas. Si una canción no la lleva dentro, la app la dibuja con sus esfuerzos.
+- **Las carátulas salen de los propios archivos.** No se buscan en internet, para no enviar a nadie qué escuchas. Si una canción no la lleva dentro, la app crea una genérica con los colores de sus zonas de esfuerzo.
+- **Instalable y sin conexión.** Tras la primera visita funciona sin internet, y se puede instalar como una app más. Si hay una versión nueva, avisa en la pantalla de inicio y se actualiza al pulsar el botón o al volver a abrirla. Nunca a mitad de una sesión.
 - **Sin dependencias ni compilación.** JavaScript a secas.
 
 ## Cómo se compone la música
@@ -129,6 +137,8 @@ Por eso la música la aporta cada cual, o la compone la app.
 | `app/almacen.js` | Guarda la biblioteca y la última sesión compuesta en el navegador |
 | `app/resumen.js` | Apunta lo que va sonando y calcula el resumen final |
 | `app/caratula.js` | Lee título, artista y carátula de MP3, FLAC y M4A, y dibuja la que falte |
+| `app/instalar.js` | Botón de instalar y aviso de versión nueva |
+| `app/sw.js` | Guarda la app en el dispositivo para usarla sin conexión |
 | `app/ejemplo.js` | Pistas sintéticas para probar la app sin música |
 
 ## Probarlo
@@ -140,8 +150,16 @@ python3 -m http.server 8123 --directory app
 Después, abre <http://localhost:8123>. Las pruebas se ejecutan con Node:
 
 ```bash
-node app/pruebas.js && node app/pruebas-mezclador.js && node app/pruebas-sesion.js && node app/pruebas-puestos.js && node app/pruebas-guion.js && node app/pruebas-archivo.js && node app/pruebas-resumen.js
+node app/pruebas-version.js && node app/pruebas.js && node app/pruebas-mezclador.js && node app/pruebas-sesion.js && node app/pruebas-puestos.js && node app/pruebas-guion.js && node app/pruebas-archivo.js && node app/pruebas-resumen.js
 ```
+
+Después de cambiar algo en `app/`, hay que apuntar la versión nueva. Sin eso las pruebas fallan, porque nadie recibiría el aviso de actualización:
+
+```bash
+node app/pruebas-version.js --sellar
+```
+
+En local, el modo sin conexión está apagado para no servir archivos viejos. Se activa abriendo <http://localhost:8123/?pwa>.
 
 Cada subida a `main` pasa las pruebas y publica la carpeta `app/` en GitHub Pages.
 

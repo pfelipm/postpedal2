@@ -506,6 +506,9 @@
     }
 
     function pintar() {
+        // Actualizar recarga la página: no conviene a mitad de un análisis o de una composición.
+        $('actualizar').disabled = !!cargando || !!obra;
+        $('sin-guardar').textContent = !guarda && biblioteca.length ? '. Al actualizar tendrás que volver a cargar la música.' : '';
         const hay = biblioteca.length > 0, gen = fuente === 'generada';
         $('vacio').hidden = gen || hay || !!cargando || !!abierta;
         $('musica').hidden = gen || !hay;
