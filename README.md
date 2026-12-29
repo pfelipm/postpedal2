@@ -60,6 +60,7 @@ Lo primero que pensé fue abrir [PostPedal](https://github.com/pfelipm/postpedal
 - **Un resumen sin inventar nada.** Al terminar se ven el tiempo, el esfuerzo, las zonas y las canciones, contando solo lo que ha sonado. Son los datos de la sesión propuesta: sin sensores no hay vatios ni calorías.
 - **Las carátulas salen de los propios archivos.** No se buscan en internet, para no enviar a nadie qué escuchas. Si una canción no la lleva dentro, la app crea una genérica con los colores de sus zonas de esfuerzo.
 - **Instalable y sin conexión.** Tras la primera visita funciona sin internet, y se puede instalar como una app más. Si hay una versión nueva, avisa en la pantalla de inicio, cuenta qué cambia y se actualiza al pulsar el botón o al volver a abrirla. Nunca a mitad de una sesión.
+- **Se comparte enseñando el móvil.** «Compartir» muestra un código QR en grande que abre la web, también sin conexión, y permite enviar el enlace. El QR va dentro de la app: no se pide a ningún servicio.
 - **Sin dependencias ni compilación.** JavaScript a secas.
 
 ## Cómo se compone la música
@@ -139,6 +140,7 @@ Por eso la música la aporta cada cual, o la compone la app.
 | `app/postura.js` | Decide cuándo ponerse de pie |
 | `app/viaje.js` | Dibuja el viaje 3D |
 | `app/icono.svg`, `app/manifest.json` | Icono e instalación en la pantalla de inicio. El icono lo genera `imagenes/icono.py` |
+| `app/qr.svg` | Código QR de «Compartir». Lo genera `imagenes/qr.py` con la dirección de la web; si publicas tu propia versión, cámbiala ahí y en `app/app.js` |
 | `app/taller.js` | Compone varias piezas a la vez en segundo plano y las comprime |
 | `app/archivo.js` | Convierte sesiones en archivos JSON, los revisa al abrirlos y empareja sus canciones con la biblioteca |
 | `app/almacen.js` | Guarda la biblioteca y la última sesión compuesta en el navegador |
