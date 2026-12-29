@@ -52,17 +52,25 @@
         pendientes.set(++ultimoId, { si, no });
         trabajador.postMessage({ id: ultimoId, op, args }, transferir);
     });
-    const alacAWav = async archivo => { const b = await archivo.arrayBuffer(); return pedir('aWav', [b], [b]); };
+    const alacAWav = b => pedir('aWav', [b], [b]);
 
     // --- Biblioteca ---
 
-    async function analizar(archivo) {
+    async function analizar(archivo, paso) {
+        paso('Leyendo el archivo', 0);
+        let datos;
+        try { datos = await archivo.arrayBuffer(); } catch { throw new Error('ilegible'); }
+        paso('Abriendo la canción', 0.15);
         // Descodificar ya a baja frecuencia evita ocupar 100 MB por canción.
         const oc = new OfflineAudioContext(1, 1, SR);
         let buf, alac = false;
-        try { buf = await oc.decodeAudioData(await archivo.arrayBuffer()); }
+        // Al descodificar se pierden los datos leídos: los M4A guardan una copia por si hay que abrirlos aquí.
+        const copia = /\.(m4a|mp4|m4b)$/i.test(archivo.name) && datos.slice(0);
+        try { buf = await oc.decodeAudioData(datos); }
         catch (e) {
-            const wav = /\.(m4a|mp4|m4b)$/i.test(archivo.name) && await alacAWav(archivo);
+            if (!copia) throw e;
+            paso('Abriendo un M4A sin pérdidas, que tarda más', 0.2);
+            const wav = await alacAWav(copia);
             if (!wav) throw e;
             buf = await oc.decodeAudioData(wav);
             alac = true;
@@ -74,35 +82,96 @@
             for (let i = 0; i < d.length; i++) mono[i] += d[i] / buf.numberOfChannels;
         }
         const dur = buf.duration;
+        paso('Buscando el pulso', 0.6);
         const r = await pedir('analizar', [mono, SR], [mono.buffer]);
         return { ...r, dur, alac, tempo: 1, ganancia: limitar(10 ** ((-15 - r.energia.nivel) / 20), 0.25, 1.6) };
     }
 
-    async function anadir(archivos, ejemplo = false) {
-        const fallos = [];
+    // Carga en curso: { lista, i, peso, hecho, desde, fin, fallos, nuevas, parar }
+    let carga = null;
+    const idDe = f => `${f.name}|${f.size}`;
+    function anadir(archivos, ejemplo = false) {
         // Las pistas de ejemplo desaparecen en cuanto llega música de verdad.
         if (!ejemplo) biblioteca = biblioteca.filter(c => !c.ejemplo);
-        let hechas = 0;
-        for (const f of archivos) {
-            const id = `${f.name}|${f.size}`;
-            hechas++;
-            if (biblioteca.some(c => c.id === id)) continue;
-            cargando++;
-            decir(`Analizando ${hechas} de ${archivos.length}: ${f.name}`);
+        const hay = new Set([...biblioteca.map(c => c.id), ...(carga ? carga.lista.map(x => idDe(x.f)) : [])]);
+        const lista = archivos.filter(f => !hay.has(idDe(f)) && hay.add(idDe(f))).map(f => ({ f, ejemplo }));
+        // Si se eligen más canciones mientras se preparan otras, se ponen a la cola.
+        if (carga) { carga.lista.push(...lista); carga.peso += lista.reduce((a, x) => a + x.f.size, 0); return carga.fin; }
+        if (!lista.length) { decir(archivos.length === 1 ? 'Esa canción ya la tenías.' : 'Esas canciones ya las tenías.'); proponer(); return Promise.resolve(); }
+        const k = carga = { lista, i: 0, peso: lista.reduce((a, x) => a + x.f.size, 0), hecho: 0, desde: performance.now(), fallos: [], nuevas: 0, parar: false };
+        decir('');
+        return k.fin = preparar(k);
+    }
+    async function preparar(k) {
+        cargando++;
+        mantenerPantalla();
+        for (; k.i < k.lista.length && !k.parar; k.i++) {
+            const { f, ejemplo } = k.lista[k.i];
+            const nombre = f.name.replace(/\.[^.]+$/, '').replace(/^(\d-)?[0-3]\d[ ._-]+(?=\S)/, '');
+            const paso = (texto, parte) => pintarCarga(nombre, texto, parte);
+            paso('Leyendo el archivo', 0);
             pintar();
             try {
-                const c = {
-                    id, archivo: f, usar: true, corregida: false, ejemplo,
-                    nombre: f.name.replace(/\.[^.]+$/, '').replace(/^(\d-)?[0-3]\d[ ._-]+(?=\S)/, ''),
-                    ...await analizar(f)
-                };
+                const c = { id: idDe(f), archivo: f, usar: true, corregida: false, ejemplo, nombre, ...await analizar(f, paso) };
                 biblioteca.push(c);
+                k.nuevas++;
                 await guardar(c);
-            } catch (e) { fallos.push(`${f.name}: ${e.message === 'corta' ? 'dura menos de 40 segundos.' : 'este navegador no puede leerla.'}`); }
-            cargando--;
+                await usarCopia(c);
+            } catch (e) { k.fallos.push(`${f.name}: ${{ corta: 'dura menos de 40 segundos.', ilegible: 'no se ha podido leer. Si está en la nube, descárgala antes en el dispositivo.' }[e.message] || 'este navegador no puede leerla.'}`); }
+            k.hecho += f.size;
         }
-        decir(fallos.join(' '));
+        cargando--;
+        carga = null;
+        if (!pedaleando && !obra) soltarPantalla();
+        const listas = k.nuevas ? k.nuevas === 1 ? '1 canción lista' : `${k.nuevas} canciones listas` : '';
+        decir(listas && listas + '.');
+        // Si algo ha fallado, el panel se queda con la explicación hasta que se cierre.
+        $('carga').hidden = !k.fallos.length;
+        $('carga').className = 'hecha';
+        $('carga-titulo').textContent = listas ? `${listas}, ${k.fallos.length} sin añadir` : 'No se ha podido añadir la música';
+        $('carga-nombre').textContent = '';
+        $('carga-paso').textContent = k.fallos.join('\n');
+        $('carga-parar').textContent = 'Cerrar';
+        $('carga-parar').disabled = false;
         proponer();
+    }
+    // El archivo elegido puede seguir en la nube: en adelante se usa la copia guardada, que no necesita conexión.
+    async function usarCopia(c) {
+        if (!guarda || c.ejemplo) return;
+        try { c.archivo = (await almacen.una(c.id)).archivo || c.archivo; } catch { /* se sigue con el original */ }
+    }
+
+    // Panel de carga, a la vista desde que se abre el selector: si las canciones están en la nube, el sistema
+    // las descarga antes de entregarlas y la página no se entera hasta el final.
+    let espera0;
+    function esperarArchivos() {
+        clearTimeout(espera0);
+        if (carga) return;
+        espera0 = setTimeout(() => {
+            if (carga) return;
+            $('carga').hidden = false;
+            $('carga').className = 'sinfin';
+            $('carga-parar').disabled = false;
+            $('carga-titulo').textContent = 'Esperando los archivos';
+            $('carga-barra').removeAttribute('aria-valuenow');
+            $('carga-nombre').textContent = '';
+            $('carga-paso').textContent = 'Si están en Drive o en otra nube, el dispositivo los descarga antes de entregarlos. Puede tardar un poco.';
+            $('carga-parar').textContent = 'Ocultar';
+        }, 300);
+    }
+    function llegaron() { clearTimeout(espera0); if (!carga) $('carga').hidden = true; }
+    function pintarCarga(nombre, texto, parte) {
+        const k = carga, f = k.lista[k.i].f, hecho = Math.min(1, (k.hecho + f.size * parte) / k.peso), seg = (performance.now() - k.desde) / 1000;
+        const quedan = k.i && hecho < 1 ? seg / hecho * (1 - hecho) : 0;
+        $('carga').hidden = false;
+        $('carga').className = '';
+        $('carga-titulo').textContent = `Preparando ${k.i + 1} de ${k.lista.length}`;
+        $('carga-nombre').textContent = nombre;
+        $('carga-paso').textContent = `${texto}.${quedan >= 5 ? ` ${quedan < 55 ? `Quedan unos ${Math.ceil(quedan / 5) * 5} segundos.` : quedan < 90 ? 'Queda alrededor de 1 minuto.' : `Quedan unos ${Math.round(quedan / 60)} minutos.`}` : ''}`;
+        $('carga-barra').setAttribute('aria-valuenow', Math.round(hecho * 100));
+        $('carga-barra').firstElementChild.style.transform = `scaleX(${hecho.toFixed(3)})`;
+        $('carga-parar').textContent = k.parar ? 'Parando…' : 'Parar';
+        $('carga-parar').disabled = k.parar;
     }
 
     async function guardar(c) {
@@ -119,7 +188,7 @@
         const c = lista[i];
         if (!c || c.url) return;
         c.preparando ??= (async () => {
-            const wav = c.alac && await alacAWav(c.archivo);
+            const wav = c.alac && await alacAWav(await c.archivo.arrayBuffer());
             c.url = URL.createObjectURL(wav ? new Blob([wav], { type: 'audio/wav' }) : c.archivo);
         })().finally(() => { c.preparando = null; });
         await c.preparando;
@@ -391,7 +460,7 @@
 
     function pintarSesion() {
         const s = sesion, n = biblioteca.filter(c => c.usar).length;
-        $('previa').hidden = false;
+        $('previa').hidden = !s && !!cargando;      // el panel de carga ya cuenta lo que pasa
         pintarBoton();
         $('otra').disabled = $('guardar').disabled = !s || !!cargando;
         // Las pistas de ejemplo no se conservan, así que su sesión no se podría recuperar.
@@ -795,7 +864,7 @@
     let bloqueo = null;
     async function mantenerPantalla() {
         try {
-            if ((pedaleando || obra) && !bloqueo) { bloqueo = await navigator.wakeLock.request('screen'); bloqueo.onrelease = () => { bloqueo = null; }; }
+            if ((pedaleando || obra || carga) && !bloqueo) { bloqueo = await navigator.wakeLock.request('screen'); bloqueo.onrelease = () => { bloqueo = null; }; }
         } catch { /* No disponible en este navegador. */ }
     }
     function soltarPantalla() { if (bloqueo) bloqueo.release().catch(() => { }); }
@@ -823,6 +892,16 @@
 
     // --- Controles ---
 
+    for (const x of document.querySelectorAll('input[type=file]')) {
+        x.addEventListener('click', esperarArchivos);
+        for (const e of ['change', 'cancel']) x.addEventListener(e, llegaron);
+    }
+    $('carga-parar').onclick = () => {
+        if (!carga) { $('carga').hidden = true; return; }
+        carga.parar = true;
+        $('carga-parar').textContent = 'Parando…';
+        $('carga-parar').disabled = true;
+    };
     for (const id of ['archivos', 'mas']) $(id).onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) anadir(f); };
     $('ejemplo').onclick = async () => {
         $('ejemplo').disabled = true;

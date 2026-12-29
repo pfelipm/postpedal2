@@ -100,6 +100,19 @@ ol{list-style:none;margin:0;padding:0}
 .can label{display:contents;cursor:pointer}
 .can input{width:22px;height:22px;accent-color:var(--azul);margin:0}
 .can small{display:block;font-size:15px;white-space:normal}
+/* Se queda a la vista aunque se baje por la lista. */
+#carga{position:sticky;z-index:1;top:8px;background:var(--sup);border:1px solid #334155;border-radius:16px;padding:10px 12px 14px 16px;margin-bottom:18px;box-shadow:0 8px 30px #000a}
+#carga .linea{display:flex;align-items:center;gap:10px}
+#carga h2{flex:1;font-size:18px;font-weight:800;line-height:1.2;margin:0}
+#carga p{margin:0}
+#carga-paso{white-space:pre-line;overflow-wrap:anywhere;max-height:40vh;overflow-y:auto}
+.hecha #carga-barra{display:none}
+.hecha #carga-paso{margin-top:6px}
+#carga-nombre{font-weight:700}
+#carga-barra{height:10px;margin:10px 0;border-radius:5px;background:var(--sup2);overflow:hidden}
+#carga-barra i{display:block;height:100%;border-radius:5px;background:var(--azul);transform:scaleX(0);transform-origin:left;transition:transform .6s ease-out}
+.sinfin #carga-barra i{width:35%;transition:none;animation:vaiven 1.4s ease-in-out infinite alternate}
+@keyframes vaiven{from{transform:none}to{transform:translateX(186%)}}
 .peligro{background:#7f1d1d}
 #todas{margin-bottom:12px}
 #quitada{position:fixed;z-index:2;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:560px;margin:auto;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:16px;background:#334155;box-shadow:0 8px 30px #000a}
@@ -208,7 +221,7 @@ html:has(dialog[open]){overflow:hidden}
 .v3d #arriba .corta,.v3d #total span,.v3d #unidad{color:#cbd5e1}
 [hidden]{display:none!important}
 @media(max-width:480px){#arriba{grid-template-columns:minmax(0,1fr) auto auto auto}#total .largo{position:absolute;clip-path:inset(50%)}#total .corto{display:inline}}
-@media(prefers-reduced-motion:reduce){#rpm{transform:none!important}.ala i{animation:none}}
+@media(prefers-reduced-motion:reduce){#rpm{transform:none!important}.ala i{animation:none}.sinfin #carga-barra i{width:100%;animation:none;opacity:.5}}
 @media(orientation:landscape) and (max-height:520px){#pedaleo{padding:8px 16px}#arriba #total{font-size:32px}#centro{display:grid;grid-template-columns:1fr 1fr;align-items:center;column-gap:20px}#rpm{font-size:min(52vh,30vw)}#cifra{grid-row:1/3}.v3d #centro{grid-template:1fr auto/auto minmax(0,1fr)}.v3d #rpm{font-size:min(30vh,18vw)}.v3d #cifra{grid-row:auto}.v3d #centro>div:last-child{grid-row:2}.v3d #pedaleo::before{height:120px}.v3d #pedaleo::after{height:150px}#pedaleo canvas{height:48px;margin:8px 0}#mandos button,#pausa{min-height:46px}}
 </style>
 </head>
@@ -220,6 +233,12 @@ html:has(dialog[open]){overflow:hidden}
     <label class="op"><input type="radio" name="fuente" value="propia">Tu música</label>
     <label class="op"><input type="radio" name="fuente" value="generada">Música generada</label>
   </div></fieldset>
+  <section id="carga" aria-labelledby="carga-titulo" hidden>
+    <div class="linea"><h2 id="carga-titulo"></h2><button id="carga-parar"></button></div>
+    <div id="carga-barra" role="progressbar" aria-labelledby="carga-titulo" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+    <p id="carga-nombre" class="corta"></p>
+    <p id="carga-paso" class="gris"></p>
+  </section>
   <section id="abierta" aria-label="Sesión abierta" hidden>
     <div class="can"><p id="abierta-nombre"></p><button id="cerrar-abierta">Cerrar</button></div>
     <div id="faltan" hidden>

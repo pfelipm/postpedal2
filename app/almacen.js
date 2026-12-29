@@ -25,6 +25,7 @@ const almacen = (() => {
     const deSesion = clave => IDBKeyRange.bound(clave + '|', clave + '|\uffff');
     return {
         leer: () => hacer('canciones', 'readonly', s => s.getAll(), 0),
+        una: id => hacer('canciones', 'readonly', s => s.get(id)),
         guardar: c => hacer('canciones', 'readwrite', s => s.put(c)),
         borrar: id => hacer('canciones', 'readwrite', s => s.delete(id)),
         vaciar: () => hacer('canciones', 'readwrite', s => s.clear()),

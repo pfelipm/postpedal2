@@ -51,6 +51,7 @@ Lo primero que pensé fue abrir [PostPedal](https://github.com/pfelipm/postpedal
 - **Fundir a compás solo cuando va a sonar bien.** Si los tempos se alejan más de un 8 % o el pulso es irregular, el fundido es simple.
 - **La dureza son tres controles:** intensidad, recuperación entre esfuerzos y terreno.
 - **La música guardada se puede borrar.** Con «Quitar» se elimina una canción, con opción de deshacer, o todas a la vez, previa confirmación. Solo se borra la copia del navegador, nunca los archivos originales.
+- **Cargar música nunca parece un cuelgue.** Un panel sale en cuanto se abre el selector, porque si las canciones están en la nube el sistema las descarga antes de entregarlas y la página no se entera. Después cuenta cuál va, qué está haciendo y cuánto queda.
 - **Sin fricción de formatos.** Admite FLAC, MP3, M4A, OGG y WAV. Incluye un lector propio de ALAC (M4A sin pérdidas), que Chrome no sabe abrir.
 - **La música generada se calcula antes de empezar,** para que nada pueda fallar a mitad de sesión.
 - **Cada sesión generada es distinta y repetible.** Una semilla elige melodía, acordes, tonalidad, arpegio, bajo y batería de cada pieza. «Otra mezcla» cambia la semilla; con la misma sale la misma música.
