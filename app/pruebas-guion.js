@@ -25,7 +25,7 @@ let casos = 0, casan = 0, uniones = 0, peor = 0;
 const huellas = new Set(), trazados = new Set();
 let finales = 0;
 for (const minutos of [20, 30, 45, 60]) for (const intensidad of [1, 2.5, 4, 5]) for (const recuperacion of [0, 1, 2]) for (const terreno of ['llano', 'mixto', 'escalada']) for (const semilla of [1, 2, 3]) {
-    const op = { minutos, intensidad, recuperacion, terreno, semilla, pedaladas: 8 }, s = generarSesionMusical(op, C), id = JSON.stringify(op);
+    const op = { minutos, intensidad, recuperacion, terreno, semilla, pedaladas: 8, dePie: semilla === 2 ? 'serie' : 'ratos' }, s = generarSesionMusical(op, C), id = JSON.stringify(op);
     casos++;
     peor = Math.max(peor, Math.abs(s.dur - minutos * 60));
     mal(Math.abs(s.dur - minutos * 60) < 15, `dura ${(s.dur / 60).toFixed(2)} min ${id}`);

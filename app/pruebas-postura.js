@@ -25,17 +25,18 @@ for (let e = 40; e <= 100; e++) for (let r = 40; r <= 120; r++) if (tipoDePie(e,
 
 const tabla = {}, series = {}, variantes = new Set();
 for (const [tipo, generar] of [['generada', op => generarSesionMusical(op, C)], ['propia', op => generarSesion(biblioteca, op)]])
-    for (const minutos of [20, 30, 45, 60]) for (const intensidad of [1, 2.5, 4, 5]) for (const recuperacion of [0, 1, 2]) for (const terreno of ['llano', 'mixto', 'escalada']) for (const semilla of [1, 2]) {
-        const op = { minutos, intensidad, recuperacion, terreno, semilla, pedaladas: 8 }, x = generar(op), r = ratosDePie(x), id = { tipo, ...op };
+    for (const minutos of [20, 30, 45, 60]) for (const intensidad of [1, 2.5, 4, 5]) for (const recuperacion of [0, 1, 2]) for (const terreno of ['llano', 'mixto', 'escalada']) for (const semilla of [1, 2, 3]) {
+        // Con las dos primeras semillas se pide serie; con la tercera, solo ratos sueltos.
+        const op = { minutos, intensidad, recuperacion, terreno, semilla, pedaladas: 8, dePie: semilla < 3 ? 'serie' : 'ratos' }, x = generar(op), r = ratosDePie(x), id = { tipo, ...op };
         casos++;
         const suma = r.reduce((a, b) => a + b.dur, 0);
         mal(JSON.stringify(r) === JSON.stringify(ratosDePie(x)), 'no salen siempre los mismos', id);
         const serie = r.filter(b => b.serie), sueltos = r.filter(b => !b.serie);
         mal(sueltos.length + (serie.length ? 1 : 0) <= x.dur / POSTURA.cada, `${r.length} ratos`, id);
-        // La serie: solo en sesiones largas y duras, con tandas iguales, la misma carga y sin meterse en una meta.
-        mal(!serie.length || tocaSerie(op, x.dur), 'serie donde no toca', id);
+        // La serie: solo si se pide y la sesión da para ella, con tandas iguales, la misma carga y sin meterse en una meta.
+        mal(!serie.length || tocaSerie(op), 'serie donde no toca', id);
         if (tipo === 'generada') mal(!!serie.length === tocaSerie(op), 'la música generada tiene que traer su serie', id);
-        if (tocaSerie(op)) (series[`${tipo} ${terreno}`] ??= []).push(+!!serie.length);
+        if (tocaSerie(op)) (series[`${tipo} ${minutos} ${intensidad} ${terreno}`] ??= []).push(+!!serie.length);
         if (serie.length) {
             const a = serie[0], z = serie[serie.length - 1], pausa = serie[1].t - a.t - a.dur, c = x.canciones[a.cancion];
             variantes.add(`${serie.length} × ${Math.round(a.dur)}/${Math.round(pausa)}`);
@@ -53,7 +54,7 @@ for (const [tipo, generar] of [['generada', op => generarSesionMusical(op, C)], 
             const antes = posturaEn(r, a.t - 14), uno = posturaEn(r, a.t + 5), fin1 = posturaEn(r, a.t + a.dur - 2), medio = posturaEn(r, a.t + a.dur + 5), casi = posturaEn(r, serie[1].t - 2), luego = posturaEn(r, z.t + z.dur + 1);
             mal(antes.aviso && !antes.ya && !antes.serie.dentro && uno.pie && !uno.aviso && uno.serie.dentro && fin1.pie && fin1.ya && !medio.pie && !medio.aviso && !medio.soltar && medio.serie.dentro && casi.ya && casi.serie.n === 2 && !luego.pie && luego.soltar && !luego.serie, 'los avisos de la serie no van en orden', id);
             // Guardada y abierta otra vez, la serie es la misma.
-            if (tipo === 'generada' && semilla === 1) { const d = leerSesion(docATexto(sesionADoc(x)), C); mal(JSON.stringify(ratosDePie(montarSesionMusical(d.ajustes, d.piezas, C))) === JSON.stringify(r), 'cambia al guardarla', id); }
+            if (tipo === 'generada' && semilla === 1) { const d = leerSesion(docATexto(sesionADoc(x)), C); mal(JSON.stringify(ratosDePie(montarSesionMusical(d.ajustes, d.piezas, C), d.ajustes.serie)) === JSON.stringify(r), 'cambia al guardarla', id); }
         }
         mal(suma <= x.dur * POSTURA.parte + 0.01, `${Math.round(100 * suma / x.dur)} % de pie`, id);
         r.forEach((b, i) => {
