@@ -1,4 +1,6 @@
 [
+  { "version": "2.17", "fecha": "2026-12-29T17:53", "titulo": "Más tiempo para levantarte", "cambios": [
+    ["mejora", "El aviso para ponerte de pie sale 15 segundos antes, en vez de 5, y se destaca más en los 5 últimos."]] },
   { "version": "2.16", "fecha": "2026-12-29T17:44", "titulo": "Ratos de pie", "cambios": [
     ["nuevo", "En las subidas y los esprints más duros, la app te propone ponerte de pie, con una cuenta atrás para añadir resistencia."],
     ["nuevo", "En el viaje 3D cruzas un arco de luz justo al levantarte y otro al sentarte."],

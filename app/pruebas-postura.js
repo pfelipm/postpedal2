@@ -37,8 +37,8 @@ for (const [tipo, generar] of [['generada', op => generarSesionMusical(op, C)], 
             mal(b.a >= c.entrada && b.b <= c.salida, 'se sale de su canción', id);
             if (i) mal(b.t - r[i - 1].t - r[i - 1].dur >= POSTURA.sentado - 1, 'poco descanso', id);
             for (const y of c.tramos) if (y.b > b.a + 0.1 && y.a < b.b - 0.1) mal(tipoDePie(y.esfuerzo, y.rpm ? (y.rpm[0] + y.rpm[1]) / 2 : cadencia(c) * c.tempo) === b.tipo, `de pie en un tramo de ${y.esfuerzo} %`, id);
-            const antes = posturaEn(r, b.t - 3), dentro = posturaEn(r, b.t + 10), casi = posturaEn(r, b.t + b.dur - 3), luego = posturaEn(r, b.t + b.dur + 0.01);
-            mal(!antes.pie && antes.aviso && dentro.pie && !dentro.aviso && casi.pie && casi.aviso && !luego.pie, 'los avisos no van en orden', id);
+            const lejos = posturaEn(r, b.t - 16), pronto = posturaEn(r, b.t - 14), antes = posturaEn(r, b.t - 3), dentro = posturaEn(r, b.t + 10), casi = posturaEn(r, b.t + b.dur - 3), luego = posturaEn(r, b.t + b.dur + 0.01);
+            mal(!lejos.pie && !lejos.aviso && !pronto.pie && pronto.aviso && !pronto.ya && !antes.pie && antes.aviso && antes.ya && dentro.pie && !dentro.aviso && casi.pie && casi.aviso && !luego.pie, 'los avisos no van en orden', id);
         });
         // En el 3D, los arcos caen dentro del camino y en pedaladas enteras.
         const v = trazarViaje(x, r);

@@ -827,11 +827,11 @@
 
     // Sentado, de pie o a punto de cambiar. La cuenta atrás se dice una vez a los lectores de pantalla.
     function pintarPostura(p) {
-        const n = Math.max(1, Math.ceil(p.resta)), clase = p.aviso ? 'aviso' : p.pie ? 'pie' : 'sentado';
+        const n = Math.max(1, Math.ceil(p.resta)), clase = p.aviso ? p.ya ? 'aviso ya' : 'aviso' : p.pie ? 'pie' : 'sentado';
         $('postura').hidden = !ratos.length;
         $('postura').className = `${clase} ${p.pie !== p.aviso ? 'arriba' : 'abajo'}`;
         $('postura-texto').textContent = p.aviso ? `${p.pie ? 'Siéntate' : 'De pie'} en ${n}` : p.pie ? `De pie ${mmss(p.resta)}` : 'Sentado';
-        const voz = p.aviso ? `${p.pie ? 'Siéntate' : 'Ponte de pie, con más resistencia,'} en ${POSTURA.aviso} segundos` : '';
+        const voz = p.aviso ? `${p.pie ? 'Siéntate' : 'Ponte de pie, con más resistencia,'} en ${p.pie ? POSTURA.sentarse : POSTURA.levantarse} segundos` : '';
         if ($('postura-voz').textContent !== voz) $('postura-voz').textContent = voz;
     }
 

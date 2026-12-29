@@ -11,7 +11,7 @@ const POSTURA = {
     min: 20, sentado: 60,                                  // segundos: lo mínimo de pie y lo mínimo sentado entre dos ratos
     calentar: 240, estirar: 150,                           // sin levantarse al empezar ni al acabar
     cada: 240, parte: 0.2,                                 // como mucho, un rato cada cuatro minutos y la quinta parte de la sesión
-    aviso: 5
+    levantarse: 15, sentarse: 5, ya: 5                     // segundos de aviso; en los «ya» últimos, bien destacado
 };
 
 function tipoDePie(esfuerzo, rpm) {
@@ -59,10 +59,10 @@ function ratosDePie(sesion) {
     return elegidos.sort((a, b) => a.t - b.t);
 }
 
-// Qué toca en el segundo t de la sesión: { pie, resta, aviso }. resta: segundos hasta el siguiente cambio (null si no lo hay).
+// Qué toca en el segundo t de la sesión: { pie, resta, aviso, ya }. resta: segundos hasta el siguiente cambio (null si no lo hay).
 function posturaEn(ratos, t) {
     const r = ratos.find(r => t < r.t + r.dur), pie = !!r && t >= r.t, resta = r ? (pie ? r.t + r.dur : r.t) - t : null;
-    return { pie, tipo: r ? r.tipo : null, resta, aviso: resta !== null && resta <= POSTURA.aviso };
+    return { pie, tipo: r ? r.tipo : null, resta, aviso: !!r && resta <= (pie ? POSTURA.sentarse : POSTURA.levantarse), ya: !!r && resta <= POSTURA.ya };
 }
 
 if (typeof module !== 'undefined') module.exports = { ratosDePie, posturaEn, tipoDePie, POSTURA };
