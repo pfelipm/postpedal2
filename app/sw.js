@@ -24,7 +24,11 @@ addEventListener('activate', e => e.waitUntil((async () => {
     for (const k of await caches.keys()) if (k.startsWith(ALMACEN) && k !== ALMACEN + VERSION) await caches.delete(k);
 })()));
 
-addEventListener('message', e => { if (e.data === 'actualizar') skipWaiting(); });
+addEventListener('message', e => {
+    if (e.data === 'actualizar') skipWaiting();
+    // La página en marcha es de la versión anterior: las novedades de esta se las tiene que contar ella.
+    if (e.data === 'novedades') e.waitUntil(caches.open(ALMACEN + VERSION).then(c => c.match('novedades.json')).then(r => r.json()).then(n => e.ports[0].postMessage(n), () => e.ports[0].postMessage(null)));
+});
 
 addEventListener('fetch', e => {
     const url = new URL(e.request.url), base = new URL(registration.scope);

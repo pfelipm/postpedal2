@@ -46,10 +46,25 @@ input[type=file],.op input{position:absolute;opacity:0;width:1px;height:1px}
 .cabecera{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:34px 0 10px}
 canvas{display:block;width:100%}
 
-#novedad{display:flex;align-items:center;gap:12px;background:var(--sup);border-radius:16px;padding:8px 8px 8px 14px;margin-bottom:14px}
-#novedad p{flex:1;margin:0;font-weight:600}
-#novedad::before{content:"";flex:none;width:12px;height:12px;border-radius:50%;background:#22c55e}
-#novedad button{flex:none}
+#novedad{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;background:var(--sup);border-radius:16px;padding:12px 14px;margin-bottom:14px}
+#novedad p{flex:1 1 240px;margin:0;position:relative;padding-left:24px}
+#novedad p::before{content:"";position:absolute;left:0;top:7px;width:12px;height:12px;border-radius:50%;background:#22c55e}
+#novedad b{display:block}
+#cambios{width:min(560px,calc(100% - 24px))}
+#cambios[open]{display:flex;flex-direction:column}
+#cambios header{display:flex;align-items:center;gap:12px;padding:14px 14px 10px 20px}
+#cambios h2{flex:1;margin:0;font-size:22px;font-weight:900;line-height:1.2}
+#cambios-lista{overflow-y:auto;overscroll-behavior:contain;padding:0 20px 20px}
+#cambios footer{padding:12px 20px;border-top:1px solid var(--sup2);display:flex;justify-content:flex-end}
+#cambios article+article{margin-top:18px;padding-top:18px;border-top:1px solid var(--sup2)}
+#cambios h3{margin:0;font-size:17px;line-height:1.3}
+#cambios article p{margin:2px 0 0;font-size:15px}
+#cambios ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+#cambios li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px}
+#cambios li b{font-size:14px;line-height:24px}
+.nuevo{color:#4ade80}.mejora{color:var(--azul)}.arreglo{color:#fbbf24}
+#version{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-bottom:4px}
+#version p{flex:1 1 100%;margin:0}
 #vacio{background:var(--sup);border-radius:22px;padding:26px 20px}
 #vacio h2{margin-bottom:8px}
 
@@ -228,7 +243,10 @@ html:has(dialog[open]){overflow:hidden}
 <body>
 <main id="preparar">
   <div id="titulo"><h1><img src="icono.svg" alt="" width="40" height="40">PostPedal 2</h1><button class="pantalla" aria-pressed="false" aria-label="Pantalla completa" title="Pantalla completa"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="acerca">Acerca de</button></div>
-  <div id="novedad" role="status" hidden><p>Hay una versión nueva<span id="sin-guardar"></span></p><button id="actualizar">Actualizar</button></div>
+  <div id="novedad" role="status" hidden>
+    <p><b id="novedad-titulo"></b><span id="novedad-texto"></span><span id="sin-guardar"></span></p>
+    <div class="fila"><button id="ver-cambios">Ver cambios</button><button id="actualizar" class="actualizar">Actualizar</button><button id="enterado">Cerrar</button></div>
+  </div>
   <fieldset id="fuente"><legend class="oculta">Fuente de la música</legend><div class="ops">
     <label class="op"><input type="radio" name="fuente" value="propia">Tu música</label>
     <label class="op"><input type="radio" name="fuente" value="generada">Música generada</label>
@@ -352,6 +370,11 @@ html:has(dialog[open]){overflow:hidden}
   <div id="hoja">
   <div id="cierre"><h2 id="info-titulo">El día que se calló la música</h2><button id="cerrar" autofocus>Cerrar</button></div>
   <div id="texto">
+    <div id="version" hidden>
+      <p class="gris" id="version-texto" role="status"></p>
+      <button id="historial">Novedades</button>
+      <button id="buscar-version" hidden>Buscar actualizaciones</button>
+    </div>
     <p>El 26 de diciembre de 2026, justo antes de empezar mi clase de ciclo, se rompió la etapa de potencia del gimnasio. Muchos nos quedamos pedaleando en silencio, salvo algún entusiasta que se arrancó con villancicos.</p>
     <p>Pensé en abrir <a href="https://github.com/pfelipm/postpedal" target="_blank" rel="noopener">PostPedal</a>, mi pequeña protesta anti-reggaeton, pero la música que generaba no motivaba nada. Esa misma tarde empezó PostPedal 2.</p>
     <h3>Tu música</h3>
@@ -366,7 +389,7 @@ html:has(dialog[open]){overflow:hidden}
     <p>El botón de las cuatro esquinas la pone a pantalla completa. En iPhone no aparece: allí, instala la app.</p>
     <h3>Instalarla y usarla sin conexión</h3>
     <p>Tras la primera visita, funciona sin conexión. Para tenerla como una app más, pulsa «Instalar» al pie de la página o búscalo en el menú del navegador. En iPhone, usa Compartir y «Añadir a pantalla de inicio»; hazlo antes de cargar tu música, porque allí no la comparte con Safari.</p>
-    <p>Cuando haya una versión nueva verás un aviso al abrir la app. Tú decides cuándo actualizar.</p>
+    <p>Cuando haya una versión nueva verás un aviso al abrir la app, con lo que cambia. Tú decides cuándo actualizar.</p>
     <h3>Si das clase</h3>
     <p>Puedes usarla en tus sesiones, también en un gimnasio. Es gratis, no pide cuenta y no sube nada a internet. Solo pido que se mantenga el crédito.</p>
     <div id="autor">
@@ -383,6 +406,11 @@ html:has(dialog[open]){overflow:hidden}
   </div>
   </div>
   <div class="ala" aria-hidden="true"></div>
+</dialog>
+<dialog id="cambios" aria-labelledby="cambios-titulo">
+  <header><h2 id="cambios-titulo"></h2><button id="cambios-cerrar" autofocus>Cerrar</button></header>
+  <div id="cambios-lista" tabindex="-1"></div>
+  <footer id="cambios-pie"><button id="cambios-actualizar" class="pri actualizar">Actualizar</button></footer>
 </dialog>
 <dialog id="confirma" aria-labelledby="confirma-titulo" aria-describedby="confirma-texto">
   <h2 id="confirma-titulo"></h2>
