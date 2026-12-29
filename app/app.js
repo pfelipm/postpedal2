@@ -15,6 +15,7 @@
     let revisada = null;      // id de la canción cuyo pulso se está revisando
     let guarda = true;
     let fuente = 'propia';    // o 'generada'
+    let ratos = [];           // ratos de pie de la sesión, si no se han apagado
     let viaje = null, traza = null, en3d = false, antes3d = 0;
     let escucha = null;       // pieza que se está preescuchando: { i, tirando }
     let cuaderno = null;      // lo que va sonando mientras se pedalea, para el resumen
@@ -201,9 +202,10 @@
         ['minutos', 'Duración', [[20, '20 min'], [30, '30 min'], [45, '45 min'], [60, '60 min']]],
         ['intensidad', 'Intensidad', [[1, 'Suave'], [2.5, 'Media'], [4, 'Dura'], [5, 'Brutal']]],
         ['recuperacion', 'Recuperación entre esfuerzos', [[0, 'Poca'], [1, 'Normal'], [2, 'Mucha']]],
-        ['terreno', 'Terreno', [['llano', 'Llano'], ['mixto', 'Mixto'], ['escalada', 'Escalada']]]
+        ['terreno', 'Terreno', [['llano', 'Llano'], ['mixto', 'Mixto'], ['escalada', 'Escalada']]],
+        ['dePie', 'Ponerse de pie', [['ratos', 'A ratos'], ['nunca', 'Nunca']]]
     ];
-    const op = { minutos: 30, intensidad: 2.5, recuperacion: 1, terreno: 'mixto', semilla: 1, pedaladas: 8, evitar: [], fijas: {} };
+    const op = { minutos: 30, intensidad: 2.5, recuperacion: 1, terreno: 'mixto', dePie: 'ratos', semilla: 1, pedaladas: 8, evitar: [], fijas: {} };
     try {
         const previos = JSON.parse(localStorage.getItem('postpedal2') || '{}');
         for (const [k, , vs] of GRUPOS) if (vs.some(v => v[0] === previos[k])) op[k] = previos[k];
@@ -224,6 +226,8 @@
                     type: 'radio', name: k,
                     onchange: () => {
                         op[k] = v;
+                        // La postura es cosa de quien pedalea: no cambia la música ni la sesión abierta.
+                        if (k === 'dePie') { recordar(); pintar(); return; }
                         op.evitar = [];
                         cerrarAbierta();
                         recordar();
@@ -319,7 +323,7 @@
         if (faltan.length === s.canciones.length) almacen.vaciarPiezas().catch(() => { });
         const taller = abrirTaller(faltan, {
             alAvanzar: x => { if (obra) { obra.avance = x; pintarBoton(); } },
-            alTerminar: (i, blob) => { s.canciones[i].archivo = blob; almacen.guardarPieza(s.clave, i, blob).catch(() => { }); if (s === sesion) { dibujar($('plan'), s); pintarFila(i); } }
+            alTerminar: (i, blob) => { s.canciones[i].archivo = blob; almacen.guardarPieza(s.clave, i, blob).catch(() => { }); if (s === sesion) { dibujar($('plan'), s, null, ratos); pintarFila(i); } }
         });
         obra = { taller, avance: 0 };
         mantenerPantalla();
@@ -432,16 +436,23 @@
         return [g, w, h];
     }
 
-    function dibujar(cv, s, t = null) {
+    function dibujar(cv, s, t = null, marcas = []) {
         const [g, w, h] = lienzo(cv);
         if (!w || !s) return;
-        const pie = 6;
+        const pie = 6, alto = h - pie - (marcas.length ? 11 : 4);      // las marcas de pie van encima de las barras
         for (const p of s.tramos) {
-            const x = p.t / s.dur * w, an = p.dur / s.dur * w, al = limitar((p.esfuerzo - 25) / 72, 0.06, 1) * (h - pie - 4);
+            const x = p.t / s.dur * w, an = p.dur / s.dur * w, al = limitar((p.esfuerzo - 25) / 72, 0.06, 1) * alto;
             g.fillStyle = zona(p.esfuerzo).color;
             g.globalAlpha = (t !== null && t > p.t + p.dur) || (s.generada && !s.canciones[p.cancion].archivo) ? 0.4 : 1;
             g.beginPath();
             g.roundRect(x + 0.75, h - pie - al, Math.max(1, an - 1.5), al, 3);
+            g.fill();
+        }
+        g.fillStyle = '#fff';
+        for (const m of marcas) {
+            g.globalAlpha = t !== null && t > m.t + m.dur ? 0.4 : 1;
+            g.beginPath();
+            g.roundRect(m.t / s.dur * w, 0, Math.max(4, m.dur / s.dur * w), 5, 2.5);
             g.fill();
         }
         // La línea inferior separa las canciones.
@@ -468,6 +479,8 @@
         $('guardar').hidden = !!s && s.canciones.some(c => c.ejemplo);
         $('orden').replaceChildren();
         pintarFijas();
+        ratos = s && op.dePie === 'ratos' ? ratosDePie(s) : [];
+        $('de-pie').hidden = !s || op.dePie !== 'ratos';
         if (!s) {
             $('resumen').textContent = cargando ? '' : 'Marca alguna canción para montar la sesión.';
             lienzo($('plan'));
@@ -482,8 +495,12 @@
         }
         $('resumen').textContent = t;
         $('otra').disabled ||= !s.generada && (n < 3 || n - s.canciones.filter(c => c.puesto).length < 2);
+        const sprints = ratos.filter(r => r.tipo === 'sprint').length, subidas = ratos.length - sprints, veces = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+        const donde = !sprints ? 'en subida' : !subidas ? 'al esprintar' : `${subidas} en subida y ${sprints} al esprintar`;
+        $('de-pie').className = ratos.length ? 'marcas' : 'gris';
+        $('de-pie').textContent = ratos.length ? `${veces(ratos.length, 'rato', 'ratos')} de pie, ${donde}. En total, ${mmss(ratos.reduce((a, r) => a + r.dur, 0))}.` : 'En esta sesión no toca ponerse de pie.';
         $('plan').setAttribute('aria-label', 'Perfil de la sesión: ' + t);
-        dibujar($('plan'), s);
+        dibujar($('plan'), s, null, ratos);
         $('orden').className = s.generada ? 'oible' : '';
         s.canciones.forEach((c, i) => {
             const dif = Math.round((c.tempo - 1) * 100), sig = s.canciones[i + 1];
@@ -702,7 +719,7 @@
         mz.lista = sesion.canciones.map(c => ({ ...c, preparando: null }));
         $('preparar').hidden = true;
         $('pedaleo').hidden = false;
-        traza = trazarViaje(sesion);
+        traza = trazarViaje(sesion, ratos);
         poner3d(en3d);
         $('cancion').textContent = 'Preparando…';
         scrollTo(0, 0);
@@ -808,6 +825,16 @@
         };
     }
 
+    // Sentado, de pie o a punto de cambiar. La cuenta atrás se dice una vez a los lectores de pantalla.
+    function pintarPostura(p) {
+        const n = Math.max(1, Math.ceil(p.resta)), clase = p.aviso ? 'aviso' : p.pie ? 'pie' : 'sentado';
+        $('postura').hidden = !ratos.length;
+        $('postura').className = `${clase} ${p.pie !== p.aviso ? 'arriba' : 'abajo'}`;
+        $('postura-texto').textContent = p.aviso ? `${p.pie ? 'Siéntate' : 'De pie'} en ${n}` : p.pie ? `De pie ${mmss(p.resta)}` : 'Sentado';
+        const voz = p.aviso ? `${p.pie ? 'Siéntate' : 'Ponte de pie, con más resistencia,'} en ${POSTURA.aviso} segundos` : '';
+        if ($('postura-voz').textContent !== voz) $('postura-voz').textContent = voz;
+    }
+
     function pintarPedaleo() {
         if (!pedaleando || !mz.actual) return;
         const s = situacion(), z = zona(s.x.esfuerzo), r = resistencia(s.x.esfuerzo, s.rpm);
@@ -816,13 +843,14 @@
         $('total').innerHTML = `<span class="largo">Quedan </span><span class="corto" aria-hidden="true">−</span>${mmss(sesion.dur - s.t)}`;
         $('rpm').textContent = s.rpm;
         $('zona').textContent = `${z.nombre}, ${z.texto.toLowerCase().replace('vo₂', 'VO₂')}`;
-        $('resis').textContent = `Esfuerzo ${s.x.esfuerzo} %, resistencia ${r.texto.toLowerCase()}`;
+        $('resis').textContent = `Esfuerzo ${s.x.esfuerzo}\u00a0%, resistencia ${r.texto.toLowerCase()}`;
         $('resta').textContent = mmss(s.resta);
         $('barra').firstElementChild.style.transform = `scaleX(${s.parte})`;
         $('luego').textContent = s.luego ? `Luego ${zona(s.luego.e).nombre.toLowerCase()} a ${s.luego.rpm} RPM` : 'Y a estirar';
         $('pausa').textContent = mz.sonando ? 'Pausa' : 'Seguir';
         $('salta').disabled = !mz.siguiente || !!mz.trans || !mz.sonando;
-        dibujar($('marcha'), sesion, s.t);
+        pintarPostura(posturaEn(ratos, s.t));
+        dibujar($('marcha'), sesion, s.t, ratos);
     }
 
     const quieto = matchMedia('(prefers-reduced-motion:reduce)');
@@ -948,7 +976,7 @@
     $('volver').onclick = cerrarResumen;
     $('repetir').onclick = () => { resumen = null; empezar(); };
     $('guardar-hecha').onclick = guardarSesion;
-    addEventListener('resize', () => { if (pedaleando) { pintarPedaleo(); if (!mz.sonando) viajar(performance.now()); } else if (resumen) dibujar($('perfil'), resumen); else if (sesion) dibujar($('plan'), sesion); });
+    addEventListener('resize', () => { if (pedaleando) { pintarPedaleo(); if (!mz.sonando) viajar(performance.now()); } else if (resumen) dibujar($('perfil'), resumen); else if (sesion) dibujar($('plan'), sesion, null, ratos); });
 
     (async () => {
         // La pantalla no espera al almacén más de un segundo; si responde tarde, la música se suma entonces.

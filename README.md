@@ -47,6 +47,7 @@ Lo primero que pensé fue abrir [PostPedal](https://github.com/pfelipm/postpedal
 - **Sin IA generativa en la app.** Servicios como Lyria o Suno tienen coste y espera. La música generada sale de reglas, melodías escritas y síntesis: fórmulas, sin grabaciones.
 - **Las canciones apenas se tocan.** El tempo se retoca un 6 % como máximo. Lo que hace el trabajo es elegir bien las canciones y su orden.
 - **Un golpe de música por pierna.** La cadencia es la mitad del tempo desde 100 BPM; por debajo, una vuelta entera por golpe. Si una canción se queda por debajo de 60 RPM incluso con el retoque, la app avisa y solo la usa si faltan otras. En «Revisar» se puede cambiar al doble o a la mitad.
+- **De pie, solo con resistencia.** La app propone levantarse en subida (50-75 RPM y al menos un 75 % de esfuerzo, de 20 a 60 s) o al esprintar (76-110 RPM y al menos un 88 %, de 20 a 30 s). Nunca al calentar ni al final, con un minuto sentado entre ratos y, como mucho, uno cada cuatro minutos. Los límites son orientativos, están juntos en `app/postura.js` y se pueden apagar con «Nunca».
 - **Tres canciones clave, el resto lo coloca la app.** Se puede fijar con cuál abrir, cuál es el gran final y con cuál cerrar. El gran final es el momento más duro y detrás solo queda soltar piernas. No hay orden libre: en los ensayos, con las canciones barajadas la música fuerte dejaba de coincidir con el esfuerzo. Si una elección tiene pegas, la app avisa, pero no la impide.
 - **Fundir a compás solo cuando va a sonar bien.** Si los tempos se alejan más de un 8 % o el pulso es irregular, el fundido es simple.
 - **La dureza son tres controles:** intensidad, recuperación entre esfuerzos y terreno.
@@ -96,6 +97,7 @@ El botón **3D** de la pantalla de pedaleo convierte la sesión en un camino, he
 - El color de cada aro es la zona que toca en ese punto, así que ves llegar los cambios.
 - Con esfuerzo es un túnel; al recuperar, se abre a un valle con estrellas.
 - Las paredes se encienden y se deforman con lo que suena.
+- Un arco de luz avisa de que toca ponerse de pie: lo cruzas justo al levantarte, y otro más fino al sentarte. De pie, la vista sube y se balancea un poco más.
 - Cada sesión tiene su propio trazado, siempre el mismo para la misma sesión: curvas amplias al rodar, horquillas en las subidas y rectas en los ataques. El camino sube cuando aprietas y baja cuando recuperas.
 - En el gran final, el túnel gira en espiral y se endereza justo antes de salir.
 - En el valle caen estrellas fugaces, meteoritos y algún cometa. Cada uno espera un tiempo al azar; las estrellas y los meteoritos salen, además, con un golpe de la música.
@@ -132,6 +134,7 @@ Por eso la música la aporta cada cual, o la compone la app.
 | `app/guion.js` | Convierte los ajustes en una sesión de piezas por componer |
 | `app/titulos.js` | Los 500 títulos de las piezas generadas |
 | `app/compositor.js` | Escribe la partitura de cada pieza y la sintetiza |
+| `app/postura.js` | Decide cuándo ponerse de pie |
 | `app/viaje.js` | Dibuja el viaje 3D |
 | `app/icono.svg`, `app/manifest.json` | Icono e instalación en la pantalla de inicio. El icono lo genera `imagenes/icono.py` |
 | `app/taller.js` | Compone varias piezas a la vez en segundo plano y las comprime |
@@ -153,7 +156,7 @@ python3 -m http.server 8123 --directory app
 Después, abre <http://localhost:8123>. Las pruebas se ejecutan con Node:
 
 ```bash
-node app/pruebas-version.js && node app/pruebas.js && node app/pruebas-mezclador.js && node app/pruebas-sesion.js && node app/pruebas-puestos.js && node app/pruebas-guion.js && node app/pruebas-archivo.js && node app/pruebas-resumen.js
+node app/pruebas-version.js && node app/pruebas.js && node app/pruebas-mezclador.js && node app/pruebas-sesion.js && node app/pruebas-puestos.js && node app/pruebas-postura.js && node app/pruebas-guion.js && node app/pruebas-archivo.js && node app/pruebas-resumen.js
 ```
 
 Cada versión publicada lleva su nota en `app/novedades.json`: número, fecha, título y cambios (`nuevo`, `mejora` o `arreglo`), contados para quien usa la app. Se leen antes de actualizar y en «Acerca de». Si la app cambia y falta la nota, GitHub no la publica.

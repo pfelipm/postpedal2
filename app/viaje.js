@@ -58,8 +58,8 @@ function trazarCurvas(esfuerzo, rpm, total, semilla) {
     return { curva, giro, espiral, final: { ini, fin: ini + largo, vueltas } };
 }
 
-// Esfuerzo de cada pedalada de la sesión y pedalada en la que empieza cada canción.
-function trazarViaje(sesion) {
+// Esfuerzo de cada pedalada de la sesión, pedalada en la que empieza cada canción y las que van de pie.
+function trazarViaje(sesion, ratos = []) {
     const esfuerzo = [], rpm = [], inicio = [];
     for (const c of sesion.canciones) {
         const f = factorCadencia(c), g = c.golpes, f0 = fase(g, c.entrada);
@@ -79,7 +79,9 @@ function trazarViaje(sesion) {
     // La misma sesión da siempre el mismo camino.
     let semilla = (sesion.op && sesion.op.semilla) || 1;
     for (const x of [...sesion.canciones.map(c => c.nombre), total, sesion.media].join('|')) semilla = Math.imul(semilla ^ x.charCodeAt(0), 16777619);
-    return { esfuerzo, suave, inicio, total, ...trazarCurvas(esfuerzo, rpm, total, semilla) };
+    const traza = { esfuerzo, suave, inicio, total, ...trazarCurvas(esfuerzo, rpm, total, semilla) };
+    traza.dePie = ratos.map(r => { const c = sesion.canciones[r.cancion], en = t => Math.round(pedalada(traza, c, r.cancion, t)); return { ini: en(r.a), fin: en(r.b) }; });
+    return traza;
 }
 
 // Pedaladas recorridas en el instante t de una canción de la sesión.
@@ -93,7 +95,7 @@ function crearViaje(lienzo) {
 
     const COMUN = `#version 300 es
     precision highp float;
-    uniform highp sampler2D datos;      // fila 0: centro y apertura; fila 1: color y giro del túnel
+    uniform highp sampler2D datos;      // fila 0: centro y apertura; fila 1: color y giro del túnel; fila 2: postura
     uniform float banda[${BANDAS}];
     uniform vec2 escala;                // proyección horizontal y vertical
     uniform vec4 cam;                   // desplazamiento x, y; giro; golpe de pedal
@@ -133,12 +135,16 @@ function crearViaje(lienzo) {
             int k = gl_InstanceID; float n = primero + float(k), mayor = mod(n, ${CUARTOS}.) < .5 ? 1. : 0.;
             float ang = (float(gl_VertexID / 2) / 72. * 2. - 1.) * PI, v = float(gl_VertexID % 2) * 2. - 1.;
             vec4 c = texelFetch(datos, ivec2(k, 0), 0), t = texelFetch(datos, ivec2(k, 1), 0);
-            float ancho = mix(.022, .06, mayor);
+            // Postura: x, de pie; y, arco para levantarse; z, arco para sentarse.
+            vec4 m = texelFetch(datos, ivec2(k, 2), 0);
+            float arco = max(m.y, m.z), ancho = mix(.022, .06, mayor) + .15 * m.y + .06 * m.z;
             vec3 p = pared(k, ang, (v + 1.) * ancho);
             gl_Position = proyectar(p);
             float borde = mix(1., smoothstep(1., .72, abs(ang) / PI), c.w);
             float luz = mix(.1, .85 + .35 * cam.w, mayor) * niebla(p.z) * borde * mix(1., .6, c.w);
-            tinta = vec4(mix(t.rgb, vec3(1), mayor * .12), luz); uv = vec2(0, v);
+            // Los arcos se ven venir desde lejos y laten con cada pedalada.
+            luz = mix(luz, (1.1 + .5 * cam.w) * sqrt(niebla(p.z)), arco);
+            tinta = vec4(mix(t.rgb, vec3(1), max(mayor * mix(.12, .75, m.x), arco)), luz); uv = vec2(0, v);
         }`, `float d = abs(uv.y); color = vec4((tinta.rgb * exp(-d * d * 5.) + vec3(.7) * smoothstep(.22, .0, d)) * tinta.a, 1); }`],
         // Losetas: el ecualizador, repartido por las paredes.
         losetas: [`out vec4 tinta; out vec2 uv;
@@ -247,7 +253,7 @@ function crearViaje(lienzo) {
         }
         textura = gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D, textura);
-        gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, CORTES, 2);
+        gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, CORTES, 3);
         for (const x of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, x, gl.NEAREST);
         gl.bindVertexArray(gl.createVertexArray());
         gl.enable(gl.BLEND);
@@ -258,8 +264,8 @@ function crearViaje(lienzo) {
     lienzo.addEventListener('webglcontextrestored', () => { try { montar(); } catch { /* se queda en negro */ } });
 
     const COLOR = ZONAS.map(z => [1, 3, 5].map(i => parseInt(z.color.slice(i, i + 2), 16) / 255));
-    const datos = new Float32Array(CORTES * 8), banda = new Float32Array(BANDAS), techo = new Float32Array(BANDAS).fill(120);
-    let P = null, tiempo = 0, bytes = null, energia = 0.4, calidad = 1, lentos = 0, cuadros = 0, giro = 0, ladeo = 0;
+    const datos = new Float32Array(CORTES * 12), banda = new Float32Array(BANDAS), techo = new Float32Array(BANDAS).fill(120);
+    let P = null, tiempo = 0, bytes = null, energia = 0.4, calidad = 1, lentos = 0, cuadros = 0, giro = 0, ladeo = 0, alza = 0;
 
     // --- El cielo del valle ---
     // Cada astro espera un tiempo al azar y, cumplido, sale con el siguiente golpe de la música.
@@ -372,6 +378,9 @@ function crearViaje(lienzo) {
         for (let k = 0; k < CORTES; k++) {
             const a = primero + k, d = a - antes, o = k * 4, c = (CORTES + k) * 4;
             if (a > q) { hx += curvaX(a) * d; hy += curvaY(a) * d; x += hx * d * L; y += hy * d * L; antes = a; }
+            const j = (CORTES * 2 + k) * 4, ciclo = a / CUARTOS;
+            datos[j] = datos[j + 1] = datos[j + 2] = 0;
+            for (const r of traza.dePie) if (ciclo >= r.ini && ciclo <= r.fin) { datos[j] = 1; datos[j + 1] = +(ciclo === r.ini); datos[j + 2] = +(ciclo === r.fin); }
             const s = suave(a), e = traza.esfuerzo[limitar(Math.floor(a / CUARTOS), 0, max)], rgb = COLOR[indiceZona(e)];
             const ab = 1 - limitar((s - 55) / 9, 0, 1);
             datos[o] = x; datos[o + 1] = y; datos[o + 2] = (a - q) * L + 1;     // +1: el aro sale de cuadro justo con el golpe
@@ -384,6 +393,8 @@ function crearViaje(lienzo) {
         for (let k = 0; k < CORTES; k++) { const o = k * 4; datos[o] -= mx * datos[o + 2]; datos[o + 1] -= my * datos[o + 2]; }
         giro += curvaX(q) * ritmo * CUARTOS * dt * 0.1;
         ladeo += (-curvaX(q + 10) * 7 - ladeo) * Math.min(1, dt * 2);
+        // De pie, la cabeza sube y el cuerpo se balancea más.
+        alza += ((traza.dePie.some(r => P >= r.ini && P < r.fin) ? 1 : 0) - alza) * Math.min(1, dt * 2.5);
         const golpe = (1 - (P - Math.floor(P))) ** 4;
         const zoom = 0.62 * Math.max(w, h * 0.92);
 
@@ -391,7 +402,7 @@ function crearViaje(lienzo) {
         gl.clearColor(0.008, 0.024, 0.09, 1);
         gl.clear(gl.COLOR_BUFFER_BIT);
         gl.bindTexture(gl.TEXTURE_2D, textura);
-        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, CORTES, 2, gl.RGBA, gl.FLOAT, datos);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, CORTES, 3, gl.RGBA, gl.FLOAT, datos);
         const usar = n => {
             const { p, u } = prog[n];
             gl.useProgram(p);
@@ -399,7 +410,7 @@ function crearViaje(lienzo) {
             gl.uniform1fv(u.banda, banda);
             gl.uniform2f(u.escala, zoom * 2 / w, zoom * 2 / h);
             // El vaivén de quien pedalea: un lado por pierna.
-            gl.uniform4f(u.cam, 0.035 * Math.sin(P * Math.PI * 2), -0.3 + 0.012 * Math.cos(P * Math.PI * 4), ladeo, golpe);
+            gl.uniform4f(u.cam, (0.035 + 0.035 * alza) * Math.sin(P * Math.PI * 2), -0.3 + 0.27 * alza + (0.012 + 0.012 * alza) * Math.cos(P * Math.PI * 4), ladeo, golpe);
             gl.uniform1f(u.primero, primero); gl.uniform1f(u.energia, energia); gl.uniform1f(u.tiempo, tiempo);
             return u;
         };

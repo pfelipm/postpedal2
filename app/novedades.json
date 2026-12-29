@@ -1,4 +1,10 @@
 [
+  { "version": "2.16", "fecha": "2026-12-29T17:44", "titulo": "Ratos de pie", "cambios": [
+    ["nuevo", "En las subidas y los esprints más duros, la app te propone ponerte de pie, con una cuenta atrás para añadir resistencia."],
+    ["nuevo", "En el viaje 3D cruzas un arco de luz justo al levantarte y otro al sentarte."],
+    ["nuevo", "El perfil de la sesión marca los ratos de pie con una línea blanca."],
+    ["nuevo", "Si prefieres no levantarte, elige «Nunca» en «Ponerse de pie»."],
+    ["mejora", "La pantalla de pedaleo aprovecha mejor los móviles pequeños."]] },
   { "version": "2.15", "fecha": "2026-12-29T17:29", "titulo": "Novedades de cada versión", "cambios": [
     ["nuevo", "Antes de actualizar puedes leer qué cambia."],
     ["nuevo", "«Acerca de» dice qué versión tienes, guarda el historial y permite buscar actualizaciones."],
