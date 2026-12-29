@@ -133,4 +133,11 @@ function rehacerSesion(doc, parejas) {
     return canciones.length ? { ...resumirSesion(doc.ajustes, canciones, t), falta: 0 } : null;
 }
 
-if (typeof module !== 'undefined') module.exports = { sesionADoc, docATexto, leerSesion, copiarReceta, raiz, puedeSer, emparejar, rehacerSesion };
+// Elegir una carpeta entera es reciente en los móviles. Antes no hacía nada, o incluso cerraba el navegador (Chrome 131).
+function carpetaEnMovil(ua) {
+    const v = r => parseFloat((ua.match(r) || [])[1]?.replace('_', '.')) || 0;
+    if (/Android/.test(ua)) return v(/Chrome\/(\d+)/) >= 132 || v(/Firefox\/(\d+)/) >= 142;
+    return Math.max(v(/ OS (\d+_\d+)/), v(/Macintosh.*Version\/(\d+\.\d+)/)) >= 18.4;     // iPhone y iPad
+}
+
+if (typeof module !== 'undefined') module.exports = { sesionADoc, docATexto, leerSesion, copiarReceta, raiz, puedeSer, emparejar, rehacerSesion, carpetaEnMovil };

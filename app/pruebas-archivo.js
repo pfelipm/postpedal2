@@ -2,7 +2,7 @@
 
 // Comprueba que las sesiones se guardan y se recuperan iguales, y que un archivo estropeado no pasa:
 //   node pruebas-archivo.js
-const { sesionADoc, docATexto, leerSesion, emparejar, rehacerSesion } = require('./archivo.js');
+const { sesionADoc, docATexto, leerSesion, emparejar, rehacerSesion, carpetaEnMovil } = require('./archivo.js');
 const { generarSesion } = require('./sesion.js');
 const { generarSesionMusical, montarSesionMusical } = require('./guion.js');
 const C = require('./compositor.js').crearCompositor();
@@ -11,6 +11,13 @@ let fallos = 0, casos = 0;
 const mal = (ok, texto) => { if (!ok) { fallos++; if (fallos < 25) console.log('FALLO', texto); } };
 const pasar = s => leerSesion(docATexto(sesionADoc(s)), C);
 const copia = x => JSON.parse(JSON.stringify(x));
+
+for (const [ua, si] of [
+    ['(Linux; Android 10; K) Chrome/143.0.0.0 Mobile', true], ['(Linux; Android 10; K) Chrome/131.0.0.0 Mobile', false],
+    ['(Android 15; Mobile; rv:145.0) Firefox/145.0', true], ['(Android 15; Mobile; rv:140.0) Firefox/140.0', false],
+    ['(iPhone; CPU iPhone OS 18_6 like Mac OS X)', true], ['(iPhone; CPU iPhone OS 17_5 like Mac OS X)', false],
+    ['(Macintosh; Intel Mac OS X 10_15_7) Version/26.0 Safari', true], ['(Macintosh; Intel Mac OS X 10_15_7) Version/17.4 Safari', false]
+]) mal(carpetaEnMovil(ua) === si, `elegir carpeta: ${ua}`);
 
 let s = 5;
 const azar = () => (s = (s * 16807) % 2147483647) / 2147483647;

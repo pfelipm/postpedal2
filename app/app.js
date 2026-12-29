@@ -391,7 +391,7 @@
             ponerAbierta(nombre, doc);
             recordar();
             try { localStorage.setItem('postpedal2-abierta', JSON.stringify({ nombre, texto: docATexto(doc) })); } catch { /* se olvidará al cerrar */ }
-        } catch (e) { aviso = e.message; }
+        } catch (e) { aviso = e instanceof DOMException ? 'No se ha podido leer el archivo. Si está en la nube, descárgalo antes en el dispositivo.' : e.message; }
         decir('');
         $('abierta-aviso').textContent = aviso;
         if (!aviso) {
@@ -419,6 +419,7 @@
         if (!faltan.length) return;
         const n = faltan.length, de = abierta.doc.canciones.length;
         $('faltan-texto').textContent = (n === de ? n === 1 ? 'Falta su única canción.' : `Faltan sus ${n} canciones.` : `${n === 1 ? 'Falta 1' : `Faltan ${n}`} de sus ${de} canciones. Añade ${n === 1 ? 'la que falta' : 'las que faltan'} o pedalea sin ${n === 1 ? 'ella' : 'ellas'}.`);
+        $('faltan-pista').textContent = n > 1 ? `Puedes elegir ${$('carpeta').hidden ? '' : 'la carpeta entera o '}muchas canciones a la vez, aunque sobren: solo se añaden las que faltan.` : '';
         $('faltan-lista').replaceChildren(...faltan.map(x => el('li', { textContent: x.archivo + (biblioteca.some(c => !c.ejemplo && raiz(c.id.slice(0, c.id.lastIndexOf('|'))) === raiz(x.archivo)) ? ' (tienes otra versión, con distinta duración)' : '') })));
     }
 
@@ -912,8 +913,7 @@
     };
     for (const x of document.querySelectorAll('.abrir')) x.onchange = () => { const f = [...x.files]; x.value = ''; if (f.length) abrir(f); };
     for (const x of [$('traer'), $('carpeta').firstElementChild]) x.onchange = async () => { const f = [...x.files]; x.value = ''; if (f.length) { await traer(f); pintarAbierta(); } };
-    // En los móviles, elegir carpetas falla o no existe: se eligen las canciones sueltas.
-    $('carpeta').hidden = !('webkitdirectory' in HTMLInputElement.prototype) || matchMedia('(pointer:coarse)').matches;
+    $('carpeta').hidden = !('webkitdirectory' in HTMLInputElement.prototype) || matchMedia('(pointer:coarse)').matches && !carpetaEnMovil(navigator.userAgent);
     $('guardar').onclick = guardarSesion;
     $('cerrar-abierta').onclick = () => { const habia = abierta; cerrarAbierta(); habia ? proponer() : pintarAbierta(); };
     $('otra').onclick = () => { cerrarAbierta(); op.semilla++; recordar(); op.evitar = [sesion.canciones.map(c => c.nombre), ...op.evitar].slice(0, 8); proponer(); };
