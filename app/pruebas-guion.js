@@ -35,13 +35,15 @@ for (const minutos of [20, 30, 45, 60]) for (const intensidad of [1, 2.5, 4, 5])
     for (const t of s.tramos) {
         mal(t.dur >= 7, `tramo de ${t.dur.toFixed(1)} s ${id}`);
         mal(t.esfuerzo >= 40 && t.esfuerzo <= 97, `esfuerzo ${t.esfuerzo} ${id}`);
-        mal(terreno === 'llano' ? t.rpm >= 80 && t.rpm <= 98 : terreno === 'escalada' ? t.rpm >= 58 && t.rpm <= 72 : t.rpm >= 58 && t.rpm <= 98, `cadencia ${t.rpm} ${id}`);
+        // La pieza de la serie de pie va más despacio en llano, y la anterior se despide a su paso.
+        const lenta = [0, 1].some(k => s.canciones[t.cancion + k]?.receta.papel === 'tandas');
+        mal(terreno === 'llano' ? t.rpm >= (lenta ? 73 : 80) && t.rpm <= 98 : terreno === 'escalada' ? t.rpm >= 58 && t.rpm <= 72 : t.rpm >= 58 && t.rpm <= 98, `cadencia ${t.rpm} ${id}`);
     }
     s.canciones.forEach((c, i) => {
         // Mientras se funde con la siguiente (y 2 s antes, al cuadrarse), el tempo no puede moverse.
         const g = c.golpes.filter(t => t >= c.salida - 2), paso = 60 / c.bpmFin;
         if (i < s.canciones.length - 1) mal(g.length > 8 && g.every((t, k) => !k || Math.abs(t - g[k - 1] - paso) < 1e-6), `la pieza ${i + 1} cambia de tempo al fundir ${id}`);
-        mal(c.receta.partes.every(p => p.c % 4 === 0 && p.bpm.every(b => b > 80 && b < 140)), `partes raras ${id}`);
+        mal(c.receta.partes.every(p => p.c % (c.receta.papel === 'tandas' ? 2 : 4) === 0 && p.bpm.every(b => b > (terreno === 'llano' && [0, 1].some(k => s.canciones[i + k]?.receta.papel === 'tandas') ? 73 : 80) && b < 140)), `partes raras ${id}`);
         if (i) { uniones++; const p = planTransicion(s.canciones[i - 1], c); casan += p.casa; if (terreno !== 'mixto') mal(p.dif < 0.001, `las piezas ${i} y ${i + 1} no enlazan a tempo ${id}`); }
     });
     // Viaje 3D: el aro que se cruza es del esfuerzo que toca y el camino no salta de una canción a otra.

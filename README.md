@@ -48,6 +48,7 @@ Lo primero que pensé fue abrir [PostPedal](https://github.com/pfelipm/postpedal
 - **Las canciones apenas se tocan.** El tempo se retoca un 6 % como máximo. Lo que hace el trabajo es elegir bien las canciones y su orden.
 - **Un golpe de música por pierna.** La cadencia es la mitad del tempo desde 100 BPM; por debajo, una vuelta entera por golpe. Si una canción se queda por debajo de 60 RPM incluso con el retoque, la app avisa y solo la usa si faltan otras. En «Revisar» se puede cambiar al doble o a la mitad.
 - **De pie, solo con resistencia.** La app propone levantarse en subida (50-80 RPM y al menos un 75 % de esfuerzo, de 20 a 60 s) o al esprintar (81-85 RPM y al menos un 88 %, de 20 a 30 s). Por encima de 85 RPM, siempre sentado. Nunca al calentar ni al final, con un minuto sentado entre ratos y, como mucho, uno cada cuatro minutos. Avisa 15 s antes de levantarse, empezando por «Sube la carga» para no pedalear en el vacío, y 5 s antes de sentarse. Los límites son orientativos, están juntos en `app/postura.js` y se pueden apagar con «Nunca».
+- **Una serie de pie y sentado, distinta en cada mezcla.** En sesiones de 40 minutos o más con intensidad dura o brutal, a mitad de camino entre las dos metas: de 3 a 6 veces, con ratos de 15 a 30 s de pie y otros tantos sentado, sin tocar la carga. La recuperación elegida decide si se descansa menos o más de lo que se trabaja. En la música generada es una pieza propia, que ataca cuando toca levantarse y se contiene al sentarse. Con canciones propias hace falta un esfuerzo largo a 85 RPM o menos; si no lo hay, no se fuerza.
 - **Metas volantes en las cimas.** Son hitos en lo alto de un esfuerzo, justo antes de recuperar: una en sesiones de menos de 40 minutos y dos en las más largas, hacia el primer y el segundo tercio. No cambian la música ni el esfuerzo. Con canciones propias, si no hay una cima clara con descanso detrás, no se inventa (`app/metas.js`).
 - **Tres canciones clave, el resto lo coloca la app.** Se puede fijar con cuál abrir, cuál es el gran final y con cuál cerrar. El gran final es el momento más duro y detrás solo queda soltar piernas. No hay orden libre: en los ensayos, con las canciones barajadas la música fuerte dejaba de coincidir con el esfuerzo. Si una elección tiene pegas, la app avisa, pero no la impide.
 - **Fundir a compás solo cuando va a sonar bien.** Si los tempos se alejan más de un 8 % o el pulso es irregular, el fundido es simple.
@@ -66,7 +67,7 @@ Lo primero que pensé fue abrir [PostPedal](https://github.com/pfelipm/postpedal
 
 ## Cómo se compone la música
 
-1. **El guion.** Duración, intensidad, recuperación y terreno se convierten en una lista de piezas con un papel: calentamiento, ritmo sostenido, ataques con respiro, *crescendo* con ataque final y vuelta a la calma.
+1. **El guion.** Duración, intensidad, recuperación y terreno se convierten en una lista de piezas con un papel: calentamiento, ritmo sostenido, ataques con respiro, tandas cortas, *crescendo* con ataque final y vuelta a la calma.
 2. **La receta.** Cada pieza se divide en partes (arranque, subida, ataque, respiro, remonte…) con sus compases, su tempo y su esfuerzo. En llano hay un golpe por pedalada; en subida, dos.
 3. **La partitura.** Seis motivos escritos a mano, con sus acordes y su melodía, se combinan con variantes de arpegio, bajo, batería y entrada. Unas reglas añaden segundas voces y adornos sin notas que choquen.
 4. **El sonido.** Todo se sintetiza con fórmulas, incluida la guitarra, y se guarda comprimido en el dispositivo. Solo se conserva la última sesión.
@@ -139,7 +140,7 @@ Por eso la música la aporta cada cual, o la compone la app.
 | `app/guion.js` | Convierte los ajustes en una sesión de piezas por componer |
 | `app/titulos.js` | Los 500 títulos de las piezas generadas |
 | `app/compositor.js` | Escribe la partitura de cada pieza y la sintetiza |
-| `app/postura.js` | Decide cuándo ponerse de pie |
+| `app/postura.js` | Decide cuándo ponerse de pie y cómo es la serie |
 | `app/metas.js` | Elige las cimas que son metas volantes |
 | `app/viaje.js` | Dibuja el viaje 3D |
 | `app/icono.svg`, `app/manifest.json` | Icono e instalación en la pantalla de inicio. El icono lo genera `imagenes/icono.py` |
