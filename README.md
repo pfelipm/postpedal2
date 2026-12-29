@@ -104,6 +104,8 @@ El botón **3D** de la pantalla de pedaleo convierte la sesión en un camino, he
 
 <img src="imagenes/tunel-ancho.webp" alt="Túnel rojo durante un ataque en zona 5" width="100%">
 
+<img src="imagenes/pie-ancho.webp" alt="Aviso «De pie en 2» y arco de luz blanco acercándose por el túnel, justo antes de levantarse en una subida" width="100%">
+
 Está hecho con WebGL2, sin bibliotecas. Si el dispositivo va justo, baja la resolución antes que la fluidez.
 
 ## Por qué no Spotify ni YouTube
