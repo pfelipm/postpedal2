@@ -27,6 +27,7 @@ const almacen = (() => {
         leer: () => hacer('canciones', 'readonly', s => s.getAll(), 0),
         guardar: c => hacer('canciones', 'readwrite', s => s.put(c)),
         borrar: id => hacer('canciones', 'readwrite', s => s.delete(id)),
+        vaciar: () => hacer('canciones', 'readwrite', s => s.clear()),
         piezas: clave => hacer('piezas', 'readonly', s => s.getAll(deSesion(clave))),
         guardarPieza: (clave, i, blob) => hacer('piezas', 'readwrite', s => s.put({ id: `${clave}|${i}`, i, blob })),
         vaciarPiezas: () => hacer('piezas', 'readwrite', s => s.clear())

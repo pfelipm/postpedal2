@@ -11,6 +11,7 @@
     let sesion = null;        // sesión propuesta o en marcha
     let pedaleando = false;
     let cargando = 0;
+    let quitando = false;     // la lista muestra «Quitar» en cada canción
     let revisada = null;      // id de la canción cuyo pulso se está revisando
     let guarda = true;
     let fuente = 'propia';    // o 'generada'
@@ -105,7 +106,7 @@
     }
 
     async function guardar(c) {
-        if (!guarda || c.ejemplo) return;
+        if (!guarda || c.ejemplo || !biblioteca.includes(c)) return;
         const { url, ...datos } = c;
         try { await almacen.guardar(datos); } catch { guarda = false; }
     }
@@ -479,8 +480,13 @@
     }
 
     function pintarLista() {
+        const n = biblioteca.length, megas = biblioteca.reduce((a, c) => a + c.archivo.size, 0) / 1e6;
+        $('quitando').textContent = quitando ? 'Listo' : 'Quitar';
+        $('quitando').setAttribute('aria-pressed', quitando);
+        $('todas').hidden = !quitando || n < 2;
+        $('todas').disabled = !!cargando;       // las que se están analizando llegarían después
         $('guardado').textContent = biblioteca.some(c => c.ejemplo) ? 'Son pistas sintéticas. Desaparecerán cuando añadas tu música.' + (guarda ? '' : ' Este navegador no permite guardarla: tendrás que cargarla cada vez.') : guarda
-            ? 'Se guarda en este navegador, así que no tendrás que volver a cargarla.'
+            ? `${n === 1 ? '1 canción' : `${n} canciones`}, ${megas < 1000 ? `${Math.max(1, Math.round(megas))} MB` : `${num(megas / 1000)} GB`}. Se ${n === 1 ? 'guarda' : 'guardan'} en este navegador, así que no tendrás que volver a cargarla${n === 1 ? '' : 's'}.`
             : 'Este navegador no permite guardar la música: tendrás que cargarla cada vez.';
         $('lista').replaceChildren(...biblioteca.map(c => {
             const caja = el('input', { type: 'checkbox', checked: c.usar, onchange: () => { c.usar = caja.checked; if (!c.usar) liberar(c.id); guardar(c); cerrarAbierta(); proponer(); } });
@@ -491,6 +497,7 @@
                         className: dudosa(c) || cadenciaBaja(c) ? 'aviso' : 'gris',
                         textContent: `${mmss(c.dur)}, ${Math.round(cadencia(c))} RPM${cadenciaBaja(c) ? ', cadencia baja' : ''}${dudosa(c) ? ', pulso irregular' : ''}`
                     }))),
+                quitando ? el('button', { textContent: 'Quitar', attrs: { 'aria-label': `Quitar ${c.nombre}` }, onclick: () => quitar(c) }) :
                 el('button', { textContent: abierta ? 'Cerrar' : 'Revisar', attrs: { 'aria-expanded': abierta, 'aria-label': `${abierta ? 'Cerrar' : 'Revisar'} ${c.nombre}` }, onclick: () => revisar(abierta ? null : c) })));
             if (abierta) li.append(el('div', { className: 'revisar' },
                 el('div', { className: 'gris', textContent: 'Suena con un clic en cada golpe. Si no cuadra, toca «Marcar pulso» al ritmo de la música, 6 veces o más.' }),
@@ -538,10 +545,55 @@
     }
     async function quitar(c) {
         await revisar(null);
+        const i = biblioteca.indexOf(c), fijas = op.fijas;
+        if (i < 0) return;
         biblioteca = biblioteca.filter(x => x !== c);
-        almacen.borrar(c.id).catch(() => { });
+        borrada(almacen.borrar(c.id), c);
         liberar(c.id);
         proponer();
+        // Ya está borrada; mientras se ve el aviso, se puede volver a guardar.
+        avisarQuitada(`Has quitado «${c.nombre}»`, () => {
+            if (biblioteca.some(x => x.id === c.id)) return;
+            biblioteca.splice(i, 0, c);
+            op.fijas = fijas;
+            recordar();
+            guardar(c);
+            proponer();
+        });
+    }
+    async function quitarTodas() {
+        if (cargando) return;
+        await revisar(null);
+        const habia = biblioteca;
+        biblioteca = [];
+        quitando = false;
+        avisarQuitada();
+        if (habia.some(c => !c.ejemplo)) borrada(almacen.vaciar());
+        op.fijas = {};
+        recordar();
+        decir('');
+        proponer();
+        scrollTo(0, 0);
+    }
+    // Sin esto, una canción que no se ha podido borrar reaparecería sin explicación.
+    function borrada(tarea, c) {
+        tarea.catch(() => { if (guarda && !c?.ejemplo) decir('El navegador no ha podido borrar la música guardada. Cierra otras pestañas de PostPedal, recarga la página e inténtalo de nuevo.'); });
+    }
+    let quitarAviso;
+    function avisarQuitada(texto, deshacer) {
+        clearTimeout(quitarAviso);
+        const caja = $('quitada'), [p, boton] = caja.children;
+        caja.hidden = !texto;
+        if (!texto) return;
+        p.textContent = texto;
+        boton.onclick = () => { avisarQuitada(); deshacer(); };
+        quitarAviso = setTimeout(avisarQuitada, 8000);
+    }
+    function preguntarTodas() {
+        const n = biblioteca.length;
+        $('confirma-titulo').textContent = `¿Quitar las ${n} canciones?`;
+        $('confirma-texto').textContent = `Se borran de ${guarda ? 'este navegador' : 'la lista'} y no se puede deshacer. Tus archivos originales no se tocan: podrás volver a añadirlos cuando quieras.`;
+        $('confirma').showModal();
     }
 
     let toques = [], espera;
@@ -789,7 +841,7 @@
     $('empezar').onclick = () => fuente === 'generada' && !compuesta(sesion) ? componer() : empezar();
     for (const r of document.querySelectorAll('input[name=fuente]')) {
         r.checked = r.value === fuente;
-        r.onchange = async () => { if (revisada) await revisar(null); fuente = r.value; cerrarAbierta(); decir(''); recordar(); proponer(); };
+        r.onchange = async () => { if (revisada) await revisar(null); quitando = false; avisarQuitada(); fuente = r.value; cerrarAbierta(); decir(''); recordar(); proponer(); };
     }
     $('acerca').onclick = () => { $('info').showModal(); $('hoja').scrollTop = 0; };
     // Barras laterales: suben por las zonas de esfuerzo, de abajo arriba, cada una a su aire.
@@ -798,6 +850,11 @@
         b.style.cssText = `--l:${((0.34 + 0.6 * t) * onda).toFixed(2)};--c:${ZONAS[Math.min(4, Math.floor(t * 5))].color};--d:${(1.5 + (i * 7 % 5) * 0.22).toFixed(2)}s;--r:${(-(i * 5 % 13) * 0.31).toFixed(2)}s`;
         ala.append(b);
     }
+    $('quitando').onclick = async () => { quitando = !quitando; if (revisada) await revisar(null); else pintarLista(); };
+    $('todas').onclick = preguntarTodas;
+    $('confirma-no').onclick = () => $('confirma').close();
+    $('confirma-si').onclick = () => { $('confirma').close(); quitarTodas(); };
+    $('confirma').onclick = e => { if (e.target === $('confirma')) $('confirma').close(); };
     $('cerrar').onclick = () => $('info').close();
     $('info').onclick = e => { if (e.target === $('info')) $('info').close(); };   // toque fuera del cuadro
     for (const b of document.querySelectorAll('.pantalla')) {

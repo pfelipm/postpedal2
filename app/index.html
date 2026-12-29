@@ -100,6 +100,15 @@ ol{list-style:none;margin:0;padding:0}
 .can label{display:contents;cursor:pointer}
 .can input{width:22px;height:22px;accent-color:var(--azul);margin:0}
 .can small{display:block;font-size:15px;white-space:normal}
+.peligro{background:#7f1d1d}
+#todas{margin-bottom:12px}
+#quitada{position:fixed;z-index:2;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:560px;margin:auto;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:16px;background:#334155;box-shadow:0 8px 30px #000a}
+#quitada p{flex:1;margin:0;font-weight:600;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#quitada button{flex:none}
+#confirma{width:min(440px,calc(100% - 32px));padding:22px}
+#confirma h2{font-size:22px;font-weight:900;line-height:1.2;margin:0 0 8px}
+#confirma p{margin:0 0 18px}
+#confirma .fila{justify-content:flex-end}
 .revisar{padding:4px 0 10px}
 .revisar .fila{margin-top:8px}
 #abierta{background:var(--sup);border-radius:16px;padding:12px 14px;margin-bottom:18px;scroll-margin-top:12px}
@@ -262,11 +271,17 @@ html:has(dialog[open]){overflow:hidden}
   <section id="musica" hidden>
     <div class="cabecera">
       <h2>Tu música</h2>
-      <label class="boton">Añadir canciones<input type="file" id="mas" accept="audio/*,.mp3,.flac,.m4a,.ogg,.opus,.wav" multiple></label>
+      <div class="fila">
+        <label class="boton">Añadir canciones<input type="file" id="mas" accept="audio/*,.mp3,.flac,.m4a,.ogg,.opus,.wav" multiple></label>
+        <button id="quitando" aria-pressed="false">Quitar</button>
+      </div>
     </div>
     <p class="gris" id="guardado"></p>
+    <button id="todas" class="peligro" hidden>Quitar todas</button>
     <ol id="lista"></ol>
   </section>
+
+  <div id="quitada" role="status" hidden><p></p><button>Deshacer</button></div>
 
   <footer id="pie">
     <img src="pablo.webp" alt="" width="40" height="40">
@@ -348,6 +363,11 @@ html:has(dialog[open]){overflow:hidden}
   </div>
   </div>
   <div class="ala" aria-hidden="true"></div>
+</dialog>
+<dialog id="confirma" aria-labelledby="confirma-titulo" aria-describedby="confirma-texto">
+  <h2 id="confirma-titulo"></h2>
+  <p id="confirma-texto"></p>
+  <div class="fila"><button id="confirma-no" autofocus>Cancelar</button><button id="confirma-si" class="peligro">Quitar todas</button></div>
 </dialog>
 <script src="analisis.js"></script>
 <script src="alac.js"></script>
