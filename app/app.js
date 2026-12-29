@@ -936,7 +936,7 @@
     let bloqueo = null;
     async function mantenerPantalla() {
         try {
-            if ((pedaleando || obra || carga) && !bloqueo) { bloqueo = await navigator.wakeLock.request('screen'); bloqueo.onrelease = () => { bloqueo = null; }; }
+            if ((pedaleando || obra || carga || $('comparte').open) && !bloqueo) { bloqueo = await navigator.wakeLock.request('screen'); bloqueo.onrelease = () => { bloqueo = null; }; }
         } catch { /* No disponible en este navegador. */ }
     }
     function soltarPantalla() { if (bloqueo) bloqueo.release().catch(() => { }); }
@@ -994,6 +994,20 @@
         r.onchange = async () => { if (revisada) await revisar(null); quitando = false; avisarQuitada(); fuente = r.value; cerrarAbierta(); decir(''); recordar(); proponer(); };
     }
     $('acerca').onclick = () => { $('info').showModal(); $('hoja').scrollTop = 0; };
+    // Compartir: siempre la web oficial, la misma que lleva dentro qr.svg (lo genera imagenes/qr.py).
+    const WEB = 'https://postpedal2.pablofelip.online', ENVIAR = navigator.share ? 'Enviar enlace' : 'Copiar enlace';
+    let pedida = null;
+    for (const b of document.querySelectorAll('.compartir')) b.onclick = () => { $('enviar').textContent = ENVIAR; $('comparte').showModal(); pedida = mantenerPantalla(); };
+    $('comparte-cerrar').onclick = () => $('comparte').close();
+    $('comparte').onclose = async () => { await pedida; if (!pedaleando && !obra && !carga && !$('comparte').open) soltarPantalla(); };
+    $('enviar').onclick = async () => {
+        try {
+            if (navigator.share) return await navigator.share({ title: 'PostPedal 2', text: 'PostPedal 2: sesiones de ciclo indoor guiadas por la música.', url: WEB });
+        } catch (e) { if (e.name === 'AbortError') return; }
+        const copiado = await navigator.clipboard.writeText(WEB).then(() => true, () => false);
+        $('enviar').textContent = copiado ? 'Enlace copiado' : 'No se ha podido copiar';
+        setTimeout(() => { $('enviar').textContent = ENVIAR; }, 2500);
+    };
     // Barras laterales: suben por las zonas de esfuerzo, de abajo arriba, cada una a su aire.
     for (const ala of document.querySelectorAll('.ala')) for (let i = 0, n = 36; i < n; i++) {
         const t = i / (n - 1), onda = 0.78 + 0.22 * Math.sin(i * 2.4) * Math.cos(i * 0.9), b = el('i');
