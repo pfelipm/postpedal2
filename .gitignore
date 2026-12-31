@@ -4,6 +4,7 @@ pistas/
 pieza-de-prueba/
 *.wav
 *.mp3
+!app/voz-*.mp3
 *.flac
 *.m4a
 # Configuración local

@@ -44,11 +44,12 @@ Lo primero que pensé fue abrir [PostPedal](https://github.com/pfelipm/postpedal
 ## Decisiones de diseño
 
 - **Todo ocurre en el navegador.** Las canciones se analizan y se guardan en el dispositivo. No hay costes ni servidores que mantener.
-- **Sin IA generativa en la app.** Servicios como Lyria o Suno tienen coste y espera. La música generada sale de reglas, melodías escritas y síntesis: fórmulas, sin grabaciones.
+- **Sin IA generativa en la app.** Servicios como Lyria o Suno tienen coste y espera. La música generada sale de reglas, melodías escritas y síntesis: fórmulas, sin grabaciones. La única excepción son las voces, grabadas una sola vez con un sintetizador que sí usa IA; la app solo las reproduce.
 - **Las canciones apenas se tocan.** El tempo se retoca un 6 % como máximo. Lo que hace el trabajo es elegir bien las canciones y su orden.
 - **Un golpe de música por pierna.** La cadencia es la mitad del tempo desde 100 BPM; por debajo, una vuelta entera por golpe. Si una canción se queda por debajo de 60 RPM incluso con el retoque, la app avisa y solo la usa si faltan otras. En «Revisar» se puede cambiar al doble o a la mitad.
 - **De pie, solo con resistencia.** La app propone levantarse en subida (50-80 RPM y al menos un 75 % de esfuerzo, de 20 a 60 s) o al esprintar (81-85 RPM y al menos un 88 %, de 20 a 30 s). Por encima de 85 RPM, siempre sentado. Nunca al calentar ni al final, con un minuto sentado entre ratos y, como mucho, uno cada cuatro minutos. Avisa 15 s antes de levantarse, empezando por «Sube la carga» para no pedalear en el vacío, y 5 s antes de sentarse. Los límites son orientativos, están juntos en `app/postura.js` y se pueden apagar con «Nunca».
 - **Una serie de pie y sentado, distinta en cada mezcla.** Se pide con «Con serie», en sesiones de 30 minutos o más y desde intensidad media; en las largas y duras, además, la app la sugiere. Va a mitad de camino entre las dos metas: de 3 a 6 veces, con ratos de 15 a 30 s de pie y otros tantos sentado, sin tocar la carga. La recuperación elegida decide si se descansa menos o más de lo que se trabaja. En la música generada es una pieza propia, que ataca cuando toca levantarse y se contiene al sentarse. Con canciones propias hace falta un esfuerzo largo a 85 RPM o menos; si no lo hay, no se fuerza.
+- **Una voz que habla poco.** Es opcional y viene apagada. El guion se calcula entero antes de empezar, con los mismos ratos de pie y metas que salen en pantalla (`app/voz.js`): «Lo justo» son menos de una frase por minuto y la cuenta atrás cae a golpe de pedal. Son frases grabadas, no la síntesis del navegador, que no se puede mezclar con la música ni garantiza qué voz sale en cada móvil. Se descargan al activarlas y quedan guardadas. La música baja más o menos según lo fuerte que suene. El robot se fabrica en el dispositivo con la voz masculina y las notas del acorde de cada momento.
 - **Metas volantes en las cimas.** Son hitos en lo alto de un esfuerzo, justo antes de recuperar: una en sesiones de menos de 40 minutos y dos en las más largas, hacia el primer y el segundo tercio. No cambian la música ni el esfuerzo. Con canciones propias, si no hay una cima clara con descanso detrás, no se inventa (`app/metas.js`).
 - **Tres canciones clave, el resto lo coloca la app.** Se puede fijar con cuál abrir, cuál es el gran final y con cuál cerrar. El gran final es el momento más duro y detrás solo queda soltar piernas. No hay orden libre: en los ensayos, con las canciones barajadas la música fuerte dejaba de coincidir con el esfuerzo. Si una elección tiene pegas, la app avisa, pero no la impide.
 - **Fundir a compás solo cuando va a sonar bien.** Si los tempos se alejan más de un 8 % o el pulso es irregular, el fundido es simple.
@@ -142,6 +143,8 @@ Por eso la música la aporta cada cual, o la compone la app.
 | `app/compositor.js` | Escribe la partitura de cada pieza y la sintetiza |
 | `app/postura.js` | Decide cuándo ponerse de pie y cómo es la serie |
 | `app/metas.js` | Elige las cimas que son metas volantes |
+| `app/voz.js` | Decide qué dice la voz y cuándo, lo dice a tiempo y fabrica el robot |
+| `app/voces.js`, `app/voz-*.mp3` | Las frases grabadas y dónde está cada una. Salen de `voces/`: los textos, la grabación y el montaje |
 | `app/viaje.js` | Dibuja el viaje 3D |
 | `app/icono.svg`, `app/manifest.json` | Icono e instalación en la pantalla de inicio. El icono lo genera `imagenes/icono.py` |
 | `app/qr.svg` | Código QR de «Compartir». Lo genera `imagenes/qr.py` con la dirección de la web; si publicas tu propia versión, cámbiala ahí y en `app/app.js` |
@@ -164,7 +167,7 @@ python3 -m http.server 8123 --directory app
 Después, abre <http://localhost:8123>. Las pruebas se ejecutan con Node:
 
 ```bash
-node app/pruebas-version.js && node app/pruebas.js && node app/pruebas-mezclador.js && node app/pruebas-sesion.js && node app/pruebas-puestos.js && node app/pruebas-postura.js && node app/pruebas-metas.js && node app/pruebas-guion.js && node app/pruebas-archivo.js && node app/pruebas-resumen.js
+node app/pruebas-version.js && node app/pruebas.js && node app/pruebas-mezclador.js && node app/pruebas-sesion.js && node app/pruebas-puestos.js && node app/pruebas-postura.js && node app/pruebas-metas.js && node app/pruebas-voz.js && node app/pruebas-guion.js && node app/pruebas-archivo.js && node app/pruebas-resumen.js
 ```
 
 Cada versión publicada lleva su nota en `app/novedades.json`: número, fecha, título y cambios (`nuevo`, `mejora` o `arreglo`), contados para quien usa la app. Se leen antes de actualizar y en «Acerca de». Si la app cambia y falta la nota, GitHub no la publica.
@@ -186,5 +189,7 @@ PostPedal 2 es software libre con licencia [GNU AGPL-3.0](LICENSE), la misma que
 - **Comparte tus cambios.** Si distribuyes una versión modificada, o la ofreces por internet, publica su código con esta misma licencia.
 
 La foto y el retrato de Pablo Felip no forman parte de esta licencia: solo acompañan al crédito.
+
+Las voces son sintéticas. Se crearon con [Chatterbox](https://github.com/resemble-ai/chatterbox) (Resemble AI, licencia MIT), que deja en ellas una marca inaudible, a partir de una locución de la voz `es_ES-sharvard` de [Piper](https://github.com/OHF-Voice/piper1-gpl). Esa voz se entrenó con el [corpus Sharvard en español](https://datashare.ed.ac.uk/handle/10283/574), de Vincent Aubanel, María Luisa García Lecumberri y Martin Cooke ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)), sobre un modelo basado en [Hi-Fi TTS](https://www.openslr.org/109/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
 
 La música que genera la app puedes usarla como quieras, también en clase. Las canciones que cargues tú conservan sus propios derechos: ponerlas en público depende de los permisos que tenga cada local.

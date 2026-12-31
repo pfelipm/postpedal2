@@ -39,6 +39,7 @@ jobs:
           node app/pruebas-puestos.js
           node app/pruebas-postura.js
           node app/pruebas-metas.js
+          node app/pruebas-voz.js
           node app/pruebas-guion.js
           node app/pruebas-archivo.js
           node app/pruebas-resumen.js
